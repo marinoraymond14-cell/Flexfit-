@@ -92,6 +92,7 @@ function render_header(string $title, string $active = ''): void
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e($title) ?> | <?= e(APP_NAME) ?></title>
+    <script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -103,10 +104,6 @@ function render_header(string $title, string $active = ''): void
         <?php // Render role-based sidebar only for authenticated users. ?>
         <aside class="sidebar" id="app-sidebar">
             <div class="sidebar-head">
-                <div class="brand" style="display: flex; align-items: center; gap: 8px;">
-                    <img src="<?= e(url('assets/uploads/products/flexfitlogo.png')) ?>" alt="Site Logo" style="max-height: 48px; width: auto; border-radius: 4px;">
-                    FlexFit Apparel
-                </div>
                 <button class="sidebar-toggle sidebar-toggle-inside" type="button" aria-label="Toggle sidebar" aria-controls="app-sidebar" aria-expanded="true">
                     <span></span>
                 </button>
@@ -144,6 +141,10 @@ function render_header(string $title, string $active = ''): void
                 <button class="sidebar-toggle sidebar-toggle-topbar" type="button" aria-label="Toggle sidebar" aria-controls="app-sidebar" aria-expanded="false">
                     <span></span>
                 </button>
+                <div class="topbar-brand">
+                    <img src="<?= e(url('assets/uploads/products/flexfitlogo.png')) ?>" alt="FlexFit Logo" class="topbar-brand-logo">
+                    <span class="topbar-brand-name">FlexFit Apparel</span>
+                </div>
                 <h1><?= e($title) ?></h1>
                 <?php if ($showSearch): ?>
                     <form class="topbar-search" method="get" action="<?= e(url($searchTarget)) ?>">
@@ -153,6 +154,10 @@ function render_header(string $title, string $active = ''): void
                     <div class="topbar-spacer" aria-hidden="true"></div>
                 <?php endif; ?>
                 <div class="topbar-actions">
+                    <button class="topbar-icon-btn theme-toggle-btn" type="button" aria-label="Toggle dark mode" id="theme-toggle">
+                        <svg class="theme-icon-sun" viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+                        <svg class="theme-icon-moon" viewBox="0 0 24 24" focusable="false"><path d="M21 12.79A9 9 0 0 1 11.21 3 7 7 0 1 0 21 12.79z"></path></svg>
+                    </button>
                     <?php if ($role === 'admin'): ?>
                         <a class="topbar-icon-btn topbar-notify-btn" href="<?= e(url('admin/reports.php')) ?>" aria-label="Open reports notifications">
                             <svg viewBox="0 0 24 24" focusable="false">
@@ -323,6 +328,38 @@ function render_footer(): void
         link.addEventListener('click', function () {
             setOpen(false);
         });
+    });
+})();
+
+(function () {
+    // Dark/Light mode toggle with localStorage persistence.
+    var toggle = document.getElementById('theme-toggle');
+    if (!toggle) return;
+
+    function isDark() {
+        return document.documentElement.classList.contains('dark');
+    }
+
+    function updateIcon() {
+        var sunIcon = toggle.querySelector('.theme-icon-sun');
+        var moonIcon = toggle.querySelector('.theme-icon-moon');
+        if (isDark()) {
+            sunIcon.style.display = 'none';
+            moonIcon.style.display = 'block';
+        } else {
+            sunIcon.style.display = 'block';
+            moonIcon.style.display = 'none';
+        }
+    }
+
+    updateIcon();
+
+    toggle.addEventListener('click', function () {
+        document.documentElement.classList.toggle('dark');
+        try {
+            localStorage.setItem('theme', isDark() ? 'dark' : 'light');
+        } catch (e) {}
+        updateIcon();
     });
 })();
 </script>

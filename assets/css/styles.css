@@ -41,7 +41,7 @@ a {
 }
 
 .sidebar {
-    width: 300px;
+    width: 170px;
     background: #000000;
     color: var(--white);
     padding: 20px 14px;
@@ -4160,6 +4160,1064 @@ body.receipt-page {
 
 .receipt-footer p {
     margin: 4px 0;
+}
+
+/* ============================================================
+   Topbar Brand (logo + name in header)
+   ============================================================ */
+.topbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.topbar-brand-logo {
+    height: 36px;
+    width: auto;
+    border-radius: 6px;
+    object-fit: contain;
+}
+
+.topbar-brand-name {
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+/* Admin UI topbar brand inherits topbar color (#111) */
+.admin-ui .topbar-brand-name {
+    color: #111111;
+}
+
+/* ============================================================
+   Theme Toggle (sun/moon icon)
+   ============================================================ */
+.theme-toggle-btn svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.theme-icon-moon {
+    display: none;
+}
+
+/* ============================================================
+   Sidebar Head — no brand (brand now in header)
+   ============================================================ */
+.sidebar-head {
+    justify-content: flex-end;
+}
+
+/* ============================================================
+   DARK MODE — html.dark
+   ============================================================ */
+
+/* --- Base --- */
+html.dark body {
+    background: #0f0f0f;
+    color: #e4e4e7;
+}
+
+html.dark a {
+    color: #e4e4e7;
+}
+
+/* --- App shell --- */
+html.dark .app-shell {
+    background: #0f0f0f;
+}
+
+/* --- Sidebar (already dark, minimal changes) --- */
+html.dark .sidebar {
+    background: #0a0a0a;
+    border-right-color: #1f1f1f;
+}
+
+html.dark .sidebar-head {
+    border-bottom-color: #1f1f1f;
+}
+
+/* --- Main shell --- */
+html.dark .main-shell {
+    background: #0f0f0f;
+}
+
+/* --- Topbar (dark) --- */
+html.dark .topbar {
+    background: #161616;
+    color: #e4e4e7;
+    border-bottom-color: #1f1f1f;
+}
+
+html.dark .topbar h1 {
+    color: #e4e4e7;
+}
+
+html.dark .topbar-brand-name {
+    color: #e4e4e7;
+}
+
+html.dark .topbar-search input {
+    background-color: #1a1a1a;
+    border-color: #2a2a2a;
+    color: #e4e4e7;
+}
+
+html.dark .topbar-search input::placeholder {
+    color: #666;
+}
+
+html.dark .topbar-icon-btn {
+    border-color: #2a2a2a;
+    background: #1a1a1a;
+    color: #ccc;
+}
+
+html.dark .topbar-icon-btn:hover {
+    background: #222;
+    border-color: #444;
+    color: #fff;
+}
+
+html.dark .topbar-notify-badge {
+    border-color: #161616;
+}
+
+/* --- Profile --- */
+html.dark .profile-trigger {
+    border-color: #2a2a2a;
+    background: #1a1a1a;
+    color: #e4e4e7;
+}
+
+html.dark .profile-trigger:hover {
+    background: #222;
+}
+
+html.dark .topbar-profile-icon {
+    background: #222;
+    border-color: #333;
+}
+
+html.dark .profile-dropdown {
+    background: #1a1a1a;
+    border-color: #2a2a2a;
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.5);
+}
+
+html.dark .profile-dropdown-head {
+    border-bottom-color: #2a2a2a;
+}
+
+html.dark .profile-dropdown-head strong {
+    color: #e4e4e7;
+}
+
+html.dark .profile-dropdown-head span {
+    color: #888;
+}
+
+html.dark .profile-dropdown a {
+    color: #e4e4e7;
+}
+
+html.dark .profile-dropdown a:hover {
+    background: #222;
+}
+
+html.dark .profile-dropdown .profile-logout {
+    color: #f87171;
+}
+
+/* --- Content area --- */
+html.dark .content {
+    background: #0f0f0f;
+}
+
+/* --- Cards --- */
+html.dark .card {
+    background: #1a1a1a;
+    border-color: #2a2a2a;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+html.dark .card:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+/* --- Tables --- */
+html.dark th,
+html.dark td {
+    border-bottom-color: #2a2a2a;
+}
+
+html.dark th {
+    color: #999;
+}
+
+html.dark td {
+    color: #ccc;
+}
+
+/* --- Buttons --- */
+html.dark .btn-primary {
+    background: #e4e4e7;
+    color: #0f0f0f;
+}
+
+html.dark .btn-primary:hover {
+    background: #fff;
+}
+
+html.dark .btn-secondary {
+    background: #333;
+    color: #e4e4e7;
+}
+
+/* --- Forms --- */
+html.dark input,
+html.dark select {
+    background: #1a1a1a;
+    border-color: #333;
+    color: #e4e4e7;
+}
+
+html.dark label {
+    color: #ccc;
+}
+
+/* --- Flash messages --- */
+html.dark .flash-success {
+    background: #0a2a1a;
+    border-color: #145530;
+    color: #4ade80;
+}
+
+html.dark .flash-error {
+    background: #2a0a0a;
+    border-color: #551414;
+    color: #f87171;
+}
+
+/* --- Footer --- */
+html.dark .app-footer {
+    background: #111;
+    border-top-color: #1f1f1f;
+    color: #666;
+}
+
+/* --- Badges / Pills --- */
+html.dark .stock-pill,
+html.dark .role-badge {
+    background: #333;
+    color: #e4e4e7;
+}
+
+html.dark .size-badge {
+    background: #e4e4e7;
+    color: #111;
+}
+
+/* --- Muted text --- */
+html.dark .muted {
+    color: #888;
+}
+
+/* --- Low stock banner --- */
+html.dark .low-stock-banner {
+    background: #2a2200;
+    border-left-color: #a68200;
+    color: #e4e4e7;
+}
+
+html.dark .row-alert {
+    background: #2a1a00;
+}
+
+/* --- Metrics grid --- */
+html.dark .metric-card h3 {
+    color: #e4e4e7;
+}
+
+html.dark .metric-card p {
+    color: #fff;
+}
+
+/* --- Section head --- */
+html.dark .section-head {
+    color: #e4e4e7;
+}
+
+/* ---- Dashboard V2 Dark ---- */
+html.dark .dashboard-v2 {
+    background: transparent;
+    border-color: #2a2a2a;
+}
+
+html.dark .dashboard-v2 .card {
+    background: #1a1a1a;
+    border-color: #2a2a2a;
+}
+
+html.dark .dashboard-v2-toolbar h2 {
+    color: #e4e4e7;
+}
+
+html.dark .dashboard-filter-chip {
+    background: #1a1a1a;
+    border-color: #333;
+    color: #ccc;
+}
+
+html.dark .dashboard-filter-chip.active,
+html.dark .dashboard-filter-chip:hover {
+    background: #e4e4e7;
+    border-color: #e4e4e7;
+    color: #111;
+}
+
+html.dark .dashboard-kpi {
+    background: #1a1a1a;
+    border-color: #2a2a2a;
+}
+
+html.dark .dashboard-kpi-head h3 {
+    color: #e4e4e7;
+}
+
+html.dark .dashboard-kpi-value {
+    color: #fff;
+}
+
+html.dark .dashboard-kpi-sub {
+    color: #888;
+}
+
+html.dark .dashboard-card-head h3 {
+    color: #e4e4e7;
+}
+
+html.dark .dashboard-trend-svg {
+    background: linear-gradient(180deg, #1a1a1a 0%, #151515 100%);
+    border-color: #2a2a2a;
+}
+
+html.dark .dashboard-trend-svg .trend-grid-line {
+    stroke: #2a2a2a;
+}
+
+html.dark .dashboard-trend-svg .trend-area {
+    fill: rgba(255, 255, 255, 0.06);
+}
+
+html.dark .dashboard-trend-svg .trend-line {
+    stroke: #e4e4e7;
+}
+
+html.dark .dashboard-trend-svg .trend-point {
+    fill: #e4e4e7;
+    stroke: #1a1a1a;
+}
+
+html.dark .dashboard-trend-tooltip {
+    background: #1a1a1a;
+    border-color: #333;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
+}
+
+html.dark .dashboard-trend-tooltip strong {
+    color: #ccc;
+}
+
+html.dark .dashboard-trend-tooltip span {
+    color: #fff;
+}
+
+html.dark .dashboard-trend-y {
+    color: #777;
+}
+
+html.dark .dashboard-trend-axis {
+    color: #777;
+}
+
+html.dark .weekday-pill {
+    background: #2a2a2a;
+    border-color: #333;
+}
+
+html.dark .weekday-pill.active {
+    background: #e4e4e7;
+    border-color: #e4e4e7;
+}
+
+html.dark .weekday-pill-col span {
+    color: #888;
+}
+
+html.dark .repeat-gauge {
+    border-color: #333;
+}
+
+html.dark .repeat-gauge::after {
+    background: #1a1a1a;
+    border-color: #333;
+}
+
+html.dark .repeat-gauge strong {
+    color: #fff;
+}
+
+html.dark .repeat-gauge span {
+    color: #888;
+}
+
+html.dark .dashboard-repeat-foot {
+    color: #888;
+}
+
+html.dark .dashboard-best-head h3,
+html.dark .dashboard-recent-card h3 {
+    color: #e4e4e7;
+}
+
+html.dark .dashboard-best-table th,
+html.dark .dashboard-recent-table th {
+    color: #888;
+}
+
+html.dark .dashboard-best-table td,
+html.dark .dashboard-recent-table td {
+    color: #ccc;
+    border-bottom-color: #2a2a2a;
+}
+
+html.dark .dashboard-best-table th,
+html.dark .dashboard-recent-table th {
+    border-bottom-color: #2a2a2a;
+}
+
+html.dark .dashboard-stock-pill {
+    background: #1a2a3a;
+    color: #7cb3f7;
+}
+
+html.dark .dashboard-status-pill.good {
+    background: #0a2a1a;
+    color: #4ade80;
+}
+
+html.dark .dashboard-status-pill.low {
+    background: #2a1a00;
+    color: #fbbf24;
+}
+
+html.dark .dashboard-bottom-card {
+    background: #1a1a1a;
+    border-color: #2a2a2a;
+}
+
+html.dark .dashboard-bottom-card h3 {
+    color: #e4e4e7;
+}
+
+html.dark .dashboard-open-btn,
+html.dark .dashboard-action-btn {
+    background: #e4e4e7;
+    border-color: #e4e4e7;
+    color: #111;
+}
+
+html.dark .dashboard-caret-btn {
+    border-color: #333;
+    background: #222;
+    color: #999;
+}
+
+html.dark .dashboard-menu-list {
+    background: #1a1a1a;
+    border-color: #2a2a2a;
+    box-shadow: 0 14px 24px rgba(0, 0, 0, 0.5);
+}
+
+html.dark .dashboard-menu-list a {
+    color: #e4e4e7;
+}
+
+html.dark .dashboard-menu-list a:hover {
+    background: #222;
+}
+
+html.dark .dashboard-delta.up {
+    background: #0a2a1a;
+    color: #4ade80;
+}
+
+html.dark .dashboard-delta.down {
+    background: #2a0a1a;
+    color: #f87171;
+}
+
+html.dark .dashboard-delta.warn {
+    background: #2a2200;
+    color: #fbbf24;
+}
+
+html.dark .dashboard-splits div {
+    background: #1a1a1a;
+    border-color: #2a2a2a;
+}
+
+html.dark .dashboard-splits strong {
+    color: #fff;
+}
+
+html.dark .dashboard-splits span {
+    color: #888;
+}
+
+html.dark .best-name-text {
+    color: #e4e4e7;
+}
+
+html.dark .best-thumb {
+    background: #222;
+    border-color: #333;
+    color: #ccc;
+}
+
+html.dark .dashboard-product-thumb {
+    border-color: #333;
+    background: #222;
+}
+
+/* ---- Modals & Slideover Dark ---- */
+html.dark .modal-backdrop,
+html.dark .slideover-backdrop {
+    background: rgba(0, 0, 0, 0.7);
+}
+
+html.dark .modal-panel {
+    background: #1a1a1a;
+    border-color: #2a2a2a;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+html.dark .modal-close {
+    background: #222;
+    border-color: #333;
+    color: #ccc;
+}
+
+html.dark .modal-close:hover {
+    background: #333;
+}
+
+html.dark .modal-label {
+    color: #888;
+}
+
+html.dark .size-option {
+    background: #1a1a1a;
+    border-color: #333;
+    color: #e4e4e7;
+}
+
+html.dark .size-option:hover {
+    border-color: #e4e4e7;
+}
+
+html.dark .size-option.active {
+    background: #e4e4e7;
+    color: #111;
+    border-color: #e4e4e7;
+}
+
+html.dark .qty-btn {
+    background: #222;
+    color: #e4e4e7;
+}
+
+html.dark .qty-btn:hover {
+    background: #333;
+}
+
+html.dark .qty-picker {
+    border-color: #333;
+}
+
+html.dark .qty-picker input {
+    background: #1a1a1a;
+    border-color: #333;
+    color: #e4e4e7;
+}
+
+html.dark .slideover-drawer {
+    background: #1a1a1a;
+    border-left-color: #2a2a2a;
+}
+
+html.dark .slideover-header {
+    border-bottom-color: #2a2a2a;
+}
+
+html.dark .slideover-header h3 {
+    color: #e4e4e7;
+}
+
+html.dark .slideover-drawer .order-item {
+    border-bottom-color: #2a2a2a;
+}
+
+html.dark .slideover-drawer .order-item img {
+    background: #222;
+    border-color: #333;
+}
+
+html.dark .slideover-drawer .order-item-info strong {
+    color: #e4e4e7;
+}
+
+html.dark .slideover-drawer .order-item-info span {
+    color: #888;
+}
+
+html.dark .slideover-drawer .cart-qty {
+    background: #1a1a1a;
+    border-color: #333;
+    color: #e4e4e7;
+}
+
+html.dark .slideover-drawer .order-panel-actions {
+    border-top-color: #2a2a2a;
+}
+
+html.dark .cart-fab {
+    background: #e4e4e7;
+    color: #111;
+}
+
+html.dark .cart-fab:hover {
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+/* --- POS category pills dark --- */
+html.dark .pos-category-pills .pill {
+    background: #1a1a1a;
+    border-color: #2a2a2a;
+    color: #e4e4e7;
+}
+
+html.dark .pos-category-pills .pill:hover {
+    background: #222;
+    border-color: #e4e4e7;
+}
+
+html.dark .pos-category-pills .pill.active {
+    background: #e4e4e7;
+    color: #111;
+    border-color: #e4e4e7;
+}
+
+/* --- Clothing cards dark --- */
+html.dark .clothing-card {
+    background: #1a1a1a;
+    border-color: #2a2a2a;
+}
+
+html.dark .clothing-card img {
+    background: #151515;
+}
+
+html.dark .clothing-card-top h4 {
+    color: #e4e4e7;
+}
+
+html.dark .clothing-card-top span {
+    color: #888;
+}
+
+html.dark .clothing-card-bottom strong {
+    color: #fff;
+}
+
+html.dark .clothing-add-form input {
+    background: #1a1a1a;
+    border-color: #333;
+    color: #e4e4e7;
+}
+
+/* --- Order panel dark --- */
+html.dark .order-item {
+    border-bottom-color: #2a2a2a;
+}
+
+html.dark .order-item img {
+    background: #222;
+}
+
+html.dark .order-item-info strong {
+    color: #e4e4e7;
+}
+
+html.dark .order-item-info span {
+    color: #888;
+}
+
+html.dark .order-panel-actions {
+    border-top-color: #2a2a2a;
+}
+
+/* --- Checkout modal dark --- */
+html.dark .checkout-summary {
+    border-top-color: #2a2a2a;
+}
+
+html.dark .checkout-item {
+    border-bottom-color: #2a2a2a;
+    color: #ccc;
+}
+
+html.dark .checkout-total {
+    color: #fff;
+}
+
+html.dark .product-modal-details h2 {
+    color: #e4e4e7;
+}
+
+html.dark .product-modal-price {
+    color: #fff;
+}
+
+html.dark .product-modal-content img {
+    background: #151515;
+    border-color: #2a2a2a;
+}
+
+/* --- Product table dark --- */
+html.dark .product-thumb {
+    background: #222;
+}
+
+html.dark .product-image-preview {
+    background: #222;
+    border-color: #333;
+}
+
+/* --- Auth pages dark --- */
+html.dark .auth-content {
+    background: #0f0f0f;
+}
+
+html.dark .auth-card {
+    background: #1a1a1a;
+    border-color: #2a2a2a;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+}
+
+html.dark .auth-title {
+    color: #e4e4e7;
+}
+
+html.dark .auth-subtitle {
+    color: #888;
+}
+
+html.dark .auth-card label {
+    color: #888;
+}
+
+html.dark .auth-card input {
+    background: #111;
+    border-color: #333;
+    color: #e4e4e7;
+}
+
+html.dark .auth-card input:focus {
+    border-color: #e4e4e7;
+    box-shadow: 0 0 0 3px rgba(228, 228, 231, 0.15);
+}
+
+html.dark .auth-card .btn {
+    background: #e4e4e7;
+    color: #111;
+}
+
+html.dark .auth-card .btn:hover {
+    background: #fff;
+}
+
+html.dark .auth-divider {
+    border-top-color: #2a2a2a;
+}
+
+html.dark .auth-switch {
+    color: #888;
+}
+
+html.dark .auth-switch a {
+    color: #e4e4e7;
+}
+
+/* --- Sidebar backdrop dark --- */
+html.dark .sidebar-backdrop {
+    background: rgba(0, 0, 0, 0.65);
+}
+
+/* ---- Admin UI Dark Overrides ---- */
+html.dark body.admin-ui {
+    background: #0f0f0f;
+    color: #e4e4e7;
+}
+
+html.dark .admin-ui .main-shell {
+    background: #0f0f0f;
+}
+
+html.dark .admin-ui .topbar {
+    background: rgba(22, 22, 22, 0.95);
+    color: #e4e4e7;
+    border-bottom-color: #1f1f1f;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+    backdrop-filter: blur(10px);
+}
+
+html.dark .admin-ui .topbar h1 {
+    color: #e4e4e7;
+}
+
+html.dark .admin-ui .topbar-brand-name {
+    color: #e4e4e7;
+}
+
+html.dark .admin-ui .topbar-search input {
+    border-color: #2a2a2a;
+    background-color: #1a1a1a;
+    color: #e4e4e7;
+    box-shadow: none;
+}
+
+html.dark .admin-ui .topbar-search input::placeholder {
+    color: #666;
+}
+
+html.dark .admin-ui .topbar-icon-btn {
+    border-color: #2a2a2a;
+    background: #1a1a1a;
+    color: #ccc;
+}
+
+html.dark .admin-ui .topbar-icon-btn:hover {
+    border-color: #e4e4e7;
+    background: #222;
+    color: #fff;
+}
+
+html.dark .admin-ui .topbar-notify-badge {
+    border-color: #161616;
+}
+
+html.dark .admin-ui .profile-trigger {
+    border-color: #2a2a2a;
+    background: #1a1a1a;
+    color: #e4e4e7;
+}
+
+html.dark .admin-ui .profile-trigger:hover {
+    background: #222;
+}
+
+html.dark .admin-ui .topbar-profile-icon {
+    background: #333;
+    border-color: #444;
+}
+
+html.dark .admin-ui .content {
+    background: #0f0f0f;
+}
+
+html.dark .admin-ui .card {
+    background: #1a1a1a;
+    border-color: #2a2a2a;
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.3);
+}
+
+html.dark .admin-ui .app-footer {
+    background: #111;
+    border-top-color: #1f1f1f;
+    color: #666;
+}
+
+html.dark .admin-ui th {
+    color: #999;
+}
+
+html.dark .admin-ui th,
+html.dark .admin-ui td {
+    border-bottom-color: #2a2a2a;
+}
+
+html.dark .admin-ui .sidebar-toggle {
+    border-color: #333;
+    color: #ccc;
+}
+
+html.dark .admin-ui .profile-dropdown {
+    background: #1a1a1a;
+    border-color: #2a2a2a;
+    box-shadow: 0 16px 30px rgba(0, 0, 0, 0.5);
+}
+
+html.dark .admin-ui .profile-dropdown a:hover {
+    background: #222;
+}
+
+/* ---- User POS Dark ---- */
+html.dark body.user-pos-page {
+    background: #0f0f0f;
+}
+
+html.dark .user-pos-page .main-shell {
+    background: #0f0f0f;
+}
+
+html.dark .user-pos-page .topbar {
+    background: #111;
+    border-bottom-color: #1f1f1f;
+}
+
+html.dark .user-pos-page .card {
+    background: #1a1a1a;
+    border-color: #2a2a2a;
+}
+
+html.dark .user-pos-page .user-pos-menu-head h3 {
+    color: #e4e4e7;
+}
+
+html.dark .user-pos-page .user-pos-menu-head p {
+    color: #888;
+}
+
+html.dark .user-pos-page .user-pos-order-head h3 {
+    color: #e4e4e7;
+}
+
+html.dark .user-pos-page .user-pos-order-head p {
+    color: #888;
+}
+
+html.dark .user-pos-page .order-items {
+    border-top-color: #2a2a2a;
+}
+
+html.dark .user-pos-page .order-item {
+    border-color: #2a2a2a;
+    background: #151515;
+}
+
+html.dark .user-pos-page .order-panel-actions {
+    border-top-color: #2a2a2a;
+}
+
+html.dark .user-pos-page .order-panel-actions .btn {
+    background: #333;
+}
+
+html.dark .user-pos-page .order-submit {
+    background: #e4e4e7;
+    color: #111;
+}
+
+html.dark .user-pos-page .clothing-card {
+    border-color: #2a2a2a;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
+}
+
+html.dark .user-pos-page .clothing-add-form {
+    border-color: #333;
+}
+
+html.dark .user-pos-page .clothing-add-form .btn {
+    background: #e4e4e7;
+    color: #111;
+}
+
+html.dark .qty-decrease,
+html.dark .qty-increase {
+    background: #222;
+    border-color: #333;
+    color: #e4e4e7;
+}
+
+html.dark .qty-field {
+    background: #1a1a1a;
+    border-color: #333;
+    color: #e4e4e7;
+}
+
+/* ---- Form card dark ---- */
+html.dark .form-card {
+    color: #e4e4e7;
+}
+
+/* ---- Pagination dark ---- */
+html.dark .page-btn,
+html.dark .page-indicator {
+    background: #1a1a1a;
+    border-color: #333;
+    color: #ccc;
+}
+
+/* ---- Receipt dark ---- */
+html.dark body.receipt-page {
+    background: #0f0f0f;
+    color: #e4e4e7;
+}
+
+html.dark .receipt-paper {
+    background: #1a1a1a;
+    box-shadow: 0 16px 32px rgba(0, 0, 0, 0.4);
+    color: #e4e4e7;
+}
+
+html.dark .receipt-header {
+    border-bottom-color: #333;
+}
+
+html.dark .receipt-header p {
+    color: #888;
+}
+
+html.dark .receipt-meta span {
+    color: #888;
+}
+
+html.dark .receipt-items th {
+    color: #888;
+}
+
+html.dark .receipt-items th,
+html.dark .receipt-items td {
+    border-bottom-color: #333;
+}
+
+html.dark .receipt-total {
+    border-top-color: #e4e4e7;
+    border-bottom-color: #e4e4e7;
+}
+
+html.dark .receipt-footer {
+    color: #888;
 }
 
 /* --- Print Styles --- */
