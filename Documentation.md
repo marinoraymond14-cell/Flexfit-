@@ -1,0 +1,217 @@
+# Business POS Documentation
+
+Last updated: 2026-03-08
+
+This document reflects the current code in this repository and explains module behavior, access control, and feature coverage.
+
+## 1) Status Snapshot
+
+Estimated progress: **95% complete**
+
+- Implemented:
+  - Authentication (login/register/logout/profile)
+  - Admin dashboard and reporting
+  - Account approval workflow (`pending` -> `approved`)
+  - Product CRUD with image upload support
+  - POS checkout with transaction safety and stock locking
+  - CSV exports for reports
+  - Responsive layout and role-based navigation
+- Remaining / improvement backlog:
+  - CSRF protection on POST forms
+  - Automated tests (feature/integration coverage)
+  - Additional hardening and operational logging
+
+## 2) High-Level App Flow
+
+1. User opens `index.php`.
+2. If not authenticated, redirect to `auth/login.php`.
+3. After login:
+   - `admin` -> `admin/dashboard.php`
+   - `user` -> `pos/index.php`
+4. Protected pages include `includes/init.php`, which bootstraps config, session, and DB access.
+
+## 3) Core Bootstrap and Shared Modules
+
+### `index.php`
+- Application entry point.
+- Routes authenticated users by role; otherwise routes to login.
+
+### `config/config.php`
+- Global constants:
+  - app name and base URL
+  - DB credentials
+  - low-stock threshold (`LOW_STOCK_THRESHOLD`)
+
+### `config/database.php`
+- Defines `get_pdo()` singleton.
+- PDO defaults:
+  - exceptions enabled
+  - associative fetch mode
+  - emulate prepares disabled
+
+### `includes/init.php`
+- Loads config, DB, helpers, and auth guards.
+- Starts session with hardened cookie settings (`httponly`, `samesite=Lax`, strict mode).
+- Exposes `$pdo` for page scripts.
+- Performs best-effort schema bootstrapping:
+  - creates `product_images` table if missing
+  - adds `accounts.approval_status` column if missing
+
+### `includes/functions.php`
+- Shared utility functions:
+  - output and input helpers: `e()`, `sanitize_input()`
+  - routing and request helpers: `url()`, `redirect()`, `is_post()`
+  - flash and old-input helpers: `set_flash()`, `get_flashes()`, `set_old()`, `old()`, `clear_old()`
+  - conversions/formatting: `to_int()`, `money()`
+  - feature checks: `has_account_approval_status()`, `has_product_images_table()`
+  - product image helpers: `product_image_url()`, `upload_product_image()`, `delete_product_image_file()`
+
+### `includes/auth.php`
+- Session and authorization logic:
+  - `login_user()`, `logout_user()`, `current_user()`, `is_logged_in()`
+  - `redirect_by_role()`
+  - guards: `require_login()`, `require_role()`, `require_admin()`
+
+### `includes/layout.php`
+- Shared UI renderer:
+  - role-based sidebar
+  - admin notification badge (low stock count)
+  - user category shortcuts (`t-shirt`, `hoodie`, `pants`, `shorts`)
+  - topbar search for dashboard/products/POS
+  - profile dropdown and flash messages
+- Includes JS for:
+  - mobile sidebar open/close
+  - desktop sidebar collapse
+  - profile dropdown interactions
+
+## 4) Authentication Module (`auth/`)
+
+### `auth/login.php`
+- Validates credentials and authenticates with `password_verify()`.
+- If approval is enabled, blocks non-approved users with flash error.
+- On success, stores session and redirects by role.
+
+### `auth/register.php`
+- Validates username/email/password/confirmation.
+- Prevents duplicate username/email.
+- Stores hashed password (`password_hash()`).
+- If approval column exists, new users are created as `approval_status = 'pending'`; otherwise immediately active.
+
+### `auth/logout.php`
+- Destroys authenticated session safely.
+- Starts fresh session to carry logout flash message.
+
+### `auth/profile.php`
+- Requires login.
+- Allows:
+  - profile update (username/email) with duplicate checks
+  - password change with current-password verification
+- Updates session username after profile change.
+
+## 5) Admin Module (`admin/`)
+
+### `admin/dashboard.php`
+- Admin-only analytics dashboard.
+- Supports quick range filters: `today`, `7d`, `30d`.
+- Shows KPI cards, trend chart, most active day, repeat-rate gauge, top products, and recent transactions.
+- Provides links to reports and CSV export endpoints for selected date range.
+
+### `admin/users.php`
+- Admin-only accounts list.
+- Shows metrics (admins/users/pending approvals) and account table.
+- Displays approval status when feature is available.
+
+### `admin/user_edit.php`
+- Admin-only account management.
+- Can edit username/email/role and optional password reset.
+- Can edit approval status (if feature exists).
+- Prevents admin from removing own admin role or setting own account to pending.
+
+### `admin/user_approve.php`
+- Admin-only POST endpoint.
+- Approves pending user accounts.
+- Handles invalid ID, missing account, and already-approved states.
+
+### `admin/products.php`
+- Admin-only product listing with search.
+- Supports product images via `product_images` table when available.
+- Shows low-stock banner and edit/delete actions.
+
+### `admin/product_create.php`
+- Admin-only create form.
+- Validates name/price/stock.
+- Creates product and optional image record inside transaction.
+- Rolls back image file on failure.
+
+### `admin/product_edit.php`
+- Admin-only update form.
+- Validates product ID and edited fields.
+- Replaces image if a new one is uploaded; deletes previous file after successful commit.
+
+### `admin/product_delete.php`
+- Admin-only POST endpoint.
+- Deletes product and linked image file if present.
+- Handles FK-related deletion failures gracefully.
+
+### `admin/reports.php`
+- Admin-only reporting screen.
+- Date-range filters with validation (`from`, `to`).
+- Includes:
+  - filtered sales/revenue summary
+  - daily/weekly/monthly revenue tables
+  - top-selling products
+  - detailed transaction list
+
+### `admin/reports_export.php`
+- Admin-only CSV export endpoint.
+- Export types:
+  - `transactions`
+  - `top_products`
+- Applies same optional date filters and validation as reports page.
+
+## 6) POS Module (`pos/`)
+
+### `pos/index.php`
+- **Access: `user` role only**.
+- Features:
+  - product search and category filters
+  - add/update/remove cart items
+  - checkout with transactional consistency
+- Checkout transaction flow:
+  - starts DB transaction
+  - locks product rows with `FOR UPDATE`
+  - validates stock
+  - inserts `sales` + `sales_items`
+  - decrements product stock
+  - commits or rolls back on error
+
+## 7) Assets and Uploads
+
+### `assets/css/styles.css`
+- Main stylesheet for auth pages, admin dashboard, product tables, POS layout, responsive behavior, sidebar/topbar, and profile dropdown.
+
+### `assets/uploads/products/`
+- Stores uploaded product images (JPG/PNG/WEBP).
+- Fallback image: `assets/images/no-image.svg`.
+
+### `assets/.user.ini`
+- Upload settings:
+  - `upload_max_filesize=10M`
+  - `post_max_size=12M`
+  - `max_file_uploads=20`
+
+## 8) Security and Reliability Notes
+
+Implemented:
+- Password hashing and verification (`password_hash`, `password_verify`)
+- Prepared statements across DB interactions
+- Role-based route guards (`require_login`, `require_role`, `require_admin`)
+- Session ID regeneration on login
+- Hardened session cookies in bootstrap
+- Server-side validation on auth, products, profiles, and reports filters
+- Transactional checkout with row locking to prevent stock race conditions
+
+Planned next hardening:
+- CSRF tokens for all state-changing forms
+- Broader audit logging for admin actions
+- Automated regression test suite
