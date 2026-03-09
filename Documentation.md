@@ -1,12 +1,12 @@
 # Business POS Documentation
 
-Last updated: 2026-03-08
+Last updated: 2026-03-09
 
 This document reflects the current code in this repository and explains module behavior, access control, and feature coverage.
 
 ## 1) Status Snapshot
 
-Estimated progress: **95% complete**
+Estimated progress: 
 
 - Implemented:
   - Authentication (login/register/logout/profile)
@@ -74,7 +74,9 @@ Estimated progress: **95% complete**
 
 ### `includes/layout.php`
 - Shared UI renderer:
-  - role-based sidebar
+  - themeable header containing site logo (`flexfitlogo.png`) and brand name ("FlexFit Apparel")
+  - light/dark mode toggle button
+  - role-based sidebar with fixed-position hamburger menu
   - admin notification badge (low stock count)
   - user category shortcuts (`t-shirt`, `hoodie`, `pants`, `shorts`)
   - topbar search for dashboard/products/POS
@@ -83,10 +85,12 @@ Estimated progress: **95% complete**
   - mobile sidebar open/close
   - desktop sidebar collapse
   - profile dropdown interactions
+  - light/dark mode theme switching via `localStorage`
 
 ## 4) Authentication Module (`auth/`)
 
 ### `auth/login.php`
+- Displays `flexfitlogo.png` above the authentication forms.
 - Validates credentials and authenticates with `password_verify()`.
 - If approval is enabled, blocks non-approved users with flash error.
 - On success, stores session and redirects by role.
@@ -113,7 +117,7 @@ Estimated progress: **95% complete**
 ### `admin/dashboard.php`
 - Admin-only analytics dashboard.
 - Supports quick range filters: `today`, `7d`, `30d`.
-- Shows KPI cards, trend chart, most active day, repeat-rate gauge, top products, and recent transactions.
+- Shows KPI cards (Revenue, Sales, Inventory Alerts), trend chart with SVG plotting natively, most active day, repeat-rate gauge, top products table, and recent transactions.
 - Provides links to reports and CSV export endpoints for selected date range.
 
 ### `admin/users.php`
@@ -174,8 +178,10 @@ Estimated progress: **95% complete**
 ### `pos/index.php`
 - **Access: `user` role only**.
 - Features:
-  - product search and category filters
-  - add/update/remove cart items
+  - product search and category filters (`t-shirt`, `hoodie`, `pants`, `shorts`)
+  - add/update/remove cart items via an interactive cart slide-over drawer
+  - product selection modal for size selection and quantity adjustment
+  - checkout confirmation modal
   - checkout with transactional consistency
 - Checkout transaction flow:
   - starts DB transaction
@@ -183,12 +189,22 @@ Estimated progress: **95% complete**
   - validates stock
   - inserts `sales` + `sales_items`
   - decrements product stock
-  - commits or rolls back on error
+  - redirects to receipt printing (`receipt.php`) on success
+  - rolls back on error
+
+### `pos/receipt.php`
+- **Access: authenticated users only**.
+- Features:
+  - displays a thermal-friendly receipt format for a finalized sale.
+  - automatically triggers the browser's print dialog via JavaScript.
 
 ## 7) Assets and Uploads
 
 ### `assets/css/styles.css`
 - Main stylesheet for auth pages, admin dashboard, product tables, POS layout, responsive behavior, sidebar/topbar, and profile dropdown.
+- Implements comprehensive light/dark mode theme variables (`[data-theme="dark"]`).
+- Handles logo and brand visibility dynamically across themes (Auth pages, Admin, and User POS).
+- Defines responsive sidebar adjustments and fixed hamburger menu positioning.
 
 ### `assets/uploads/products/`
 - Stores uploaded product images (JPG/PNG/WEBP).
