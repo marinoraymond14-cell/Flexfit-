@@ -11,12 +11,24 @@ require_admin();
 
 $approvalEnabled = has_account_approval_status($pdo);
 
+$searchTerm = sanitize_input($_GET['q'] ?? '');
+
 // Load account list for admin review.
 $sql = $approvalEnabled
-    ? 'SELECT id, username, email, role, approval_status, created_at FROM accounts ORDER BY role ASC, username ASC'
-    : 'SELECT id, username, email, role, created_at FROM accounts ORDER BY role ASC, username ASC';
+    ? 'SELECT id, username, email, role, approval_status, created_at FROM accounts'
+    : 'SELECT id, username, email, role, created_at FROM accounts';
+
+$params = [];
+if ($searchTerm !== '') {
+    $sql .= ' WHERE username LIKE :q1 OR email LIKE :q2';
+    $params['q1'] = '%' . $searchTerm . '%';
+    $params['q2'] = '%' . $searchTerm . '%';
+}
+
+$sql .= ' ORDER BY role ASC, username ASC';
+
 $stmt = $pdo->prepare($sql);
-$stmt->execute();
+$stmt->execute($params);
 $accounts = $stmt->fetchAll();
 
 // Headline metrics for quick visibility.
@@ -41,6 +53,11 @@ render_header('Users Management', 'admin/users.php');
 
 <section class="card">
     <h3>All Accounts</h3>
+    
+    <?php if ($searchTerm !== ''): ?>
+        <p class="muted">Search results for: <strong><?= e($searchTerm) ?></strong></p>
+    <?php endif; ?>
+
     <div class="table-wrap">
         <table>
             <thead>

@@ -34,7 +34,18 @@ if ($fromDate !== '' && $toDate !== '' && $fromDate > $toDate) {
 $conditions = [];
 $params = [];
 
-// Build dynamic WHERE conditions based on supplied filters.
+// Handle text search (Order ID or Cashier Username)
+$searchTerm = sanitize_input($_GET['q'] ?? '');
+$accountJoin = '';
+if ($searchTerm !== '') {
+    $accountJoin = 'INNER JOIN accounts a ON a.id = s.cashier_id';
+    $conditions[] = '(a.username LIKE :q OR s.id = :q_id)';
+    $params['q'] = '%' . $searchTerm . '%';
+    // If search term is numeric, it might be an ID search, otherwise use 0 which won't match a valid ID easily.
+    $params['q_id'] = is_numeric($searchTerm) ? (int)$searchTerm : 0;
+}
+
+// Build dynamic WHERE conditions based on supplied date filters.
 if ($fromDate !== '') {
     $conditions[] = 'DATE(s.created_at) >= :from_date';
     $params['from_date'] = $fromDate;
@@ -48,7 +59,7 @@ if ($toDate !== '') {
 $whereSql = $conditions ? 'WHERE ' . implode(' AND ', $conditions) : '';
 
 // Fetch summary values for the selected date range.
-$totalStmt = $pdo->prepare("SELECT COUNT(*) AS sales_count, COALESCE(SUM(s.total_amount), 0) AS revenue FROM sales s {$whereSql}");
+$totalStmt = $pdo->prepare("SELECT COUNT(*) AS sales_count, COALESCE(SUM(s.total_amount), 0) AS revenue FROM sales s {$accountJoin} {$whereSql}");
 $totalStmt->execute($params);
 $summary = $totalStmt->fetch() ?: ['sales_count' => 0, 'revenue' => 0];
 
@@ -83,6 +94,7 @@ $dailyStmt = $pdo->prepare(
             COUNT(*) AS sales_count,
             COALESCE(SUM(s.total_amount), 0) AS revenue
      FROM sales s
+     {$accountJoin}
      {$whereSql}
      GROUP BY DATE(s.created_at)
      ORDER BY sale_date DESC
@@ -97,6 +109,7 @@ $weeklyStmt = $pdo->prepare(
             COUNT(*) AS sales_count,
             COALESCE(SUM(s.total_amount), 0) AS revenue
      FROM sales s
+     {$accountJoin}
      {$whereSql}
      GROUP BY YEARWEEK(s.created_at, 1)
      ORDER BY week_start DESC
@@ -111,6 +124,7 @@ $monthlyStmt = $pdo->prepare(
             COUNT(*) AS sales_count,
             COALESCE(SUM(s.total_amount), 0) AS revenue
      FROM sales s
+     {$accountJoin}
      {$whereSql}
      GROUP BY YEAR(s.created_at), MONTH(s.created_at)
      ORDER BY sales_month DESC
@@ -127,6 +141,7 @@ $topProductsStmt = $pdo->prepare(
             COALESCE(SUM(si.line_total), 0) AS gross_sales
      FROM sales_items si
      INNER JOIN sales s ON s.id = si.sale_id
+     {$accountJoin}
      {$whereSql}
      GROUP BY si.product_id, si.product_name
      ORDER BY units_sold DESC, gross_sales DESC
@@ -158,6 +173,9 @@ render_header('Sales & Revenue Reports', 'admin/reports.php');
         <h3>Filter Reports</h3>
     </div>
     <form method="get" class="inline-form" action="<?= e(url('admin/reports.php')) ?>" novalidate>
+        <?php if ($searchTerm !== ''): ?>
+            <input type="hidden" name="q" value="<?= e($searchTerm) ?>">
+        <?php endif; ?>
         <label for="from">From</label>
         <input type="date" id="from" name="from" value="<?= e($fromDate) ?>">
 
@@ -168,6 +186,10 @@ render_header('Sales & Revenue Reports', 'admin/reports.php');
         <a class="btn btn-secondary" href="<?= e(url('admin/reports.php')) ?>">Reset</a>
     </form>
 </section>
+
+<?php if ($searchTerm !== ''): ?>
+    <p class="muted" style="margin-top: -8px; margin-bottom: 16px;">Search results for: <strong><?= e($searchTerm) ?></strong></p>
+<?php endif; ?>
 
 <div class="metrics-grid">
     <div class="card metric-card"><h3>Filtered Sales</h3><p><?= e((string) $summary['sales_count']) ?></p></div>

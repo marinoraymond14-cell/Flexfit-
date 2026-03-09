@@ -75,7 +75,7 @@ function render_header(string $title, string $active = ''): void
             $adminAlertsCount = 0;
         }
     }
-    $showSearch = in_array($active, ['admin/dashboard.php', 'admin/products.php', 'pos/index.php'], true);
+    $showSearch = in_array($active, ['admin/dashboard.php', 'admin/products.php', 'admin/users.php', 'admin/reports.php', 'pos/index.php'], true);
     $cssFile = __DIR__ . '/../assets/css/styles.css';
     $cssVersion = file_exists($cssFile) ? (string) filemtime($cssFile) : '1';
     $bodyClasses = [];
@@ -132,10 +132,19 @@ function render_header(string $title, string $active = ''): void
     <div class="main-shell">
         <?php if (!$isGuest): ?>
             <?php
-            // Configure topbar search target based on current role.
+            // Configure topbar search target based on current role and page.
             $searchValue = sanitize_input($_GET['q'] ?? '');
-            $searchTarget = $role === 'admin' ? 'admin/products.php' : 'pos/index.php';
-            $searchPlaceholder = $role === 'admin' ? 'Search clothing items...' : 'Search clothing...';
+            
+            if ($active === 'admin/users.php') {
+                $searchTarget = 'admin/users.php';
+                $searchPlaceholder = 'Search users...';
+            } elseif ($active === 'admin/reports.php') {
+                $searchTarget = 'admin/reports.php';
+                $searchPlaceholder = 'Search order ID or cashier...';
+            } else {
+                $searchTarget = $role === 'admin' ? 'admin/products.php' : 'pos/index.php';
+                $searchPlaceholder = $role === 'admin' ? 'Search clothing items...' : 'Search clothing...';
+            }
             ?>
             <header class="topbar">
                 <button class="sidebar-toggle sidebar-toggle-topbar" type="button" aria-label="Toggle sidebar" aria-controls="app-sidebar" aria-expanded="false">
@@ -145,7 +154,6 @@ function render_header(string $title, string $active = ''): void
                     <img src="<?= e(url('assets/uploads/products/flexfitlogo.png')) ?>" alt="FlexFit Logo" class="topbar-brand-logo">
                     <span class="topbar-brand-name">FlexFit Apparel</span>
                 </div>
-                <h1><?= e($title) ?></h1>
                 <?php if ($showSearch): ?>
                     <form class="topbar-search" method="get" action="<?= e(url($searchTarget)) ?>">
                         <input type="search" name="q" value="<?= e($searchValue) ?>" placeholder="<?= e($searchPlaceholder) ?>" aria-label="Search clothing items">
@@ -197,6 +205,9 @@ function render_header(string $title, string $active = ''): void
             <?php foreach ($flashes as $flash): ?>
                 <div class="flash flash-<?= e($flash['type']) ?>"><?= e($flash['message']) ?></div>
             <?php endforeach; ?>
+            <?php if (!$isGuest): ?>
+                <h1 class="content-page-title"><?= e($title) ?></h1>
+            <?php endif; ?>
     <?php
 }
 

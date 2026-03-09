@@ -326,10 +326,6 @@ render_header('Dashboard', 'admin/dashboard.php');
 ?>
 <div class="dashboard-v2 dashboard-v2-no-container">
     <section class="dashboard-v2-toolbar">
-        <h2 style="display: flex; align-items: center; gap: 12px; margin: 0; font-size: 1.8rem;">
-            <img src="<?= e(url('assets/uploads/products/flexfitlogo.png')) ?>" alt="FlexFit Logo" style="max-height: 40px; width: auto; border-radius: 4px;">
-            Overview
-        </h2>
         <div class="dashboard-v2-toolbar-actions">
             <a class="dashboard-filter-chip <?= $rangeKey === 'today' ? 'active' : '' ?>" href="<?= e($rangeUrl('today')) ?>">Today</a>
             <a class="dashboard-filter-chip <?= $rangeKey === '7d' ? 'active' : '' ?>" href="<?= e($rangeUrl('7d')) ?>">Last 7 Days</a>
