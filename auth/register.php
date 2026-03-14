@@ -130,10 +130,20 @@ render_header('Register');
         <input type="email" id="email" name="email" value="<?= old('email') ?>" maxlength="120" required>
 
         <label for="password">Password</label>
-        <input type="password" id="password" name="password" minlength="8" required>
+        <div class="password-wrapper">
+            <input type="password" id="password" name="password" minlength="8" required>
+            <button type="button" class="toggle-password" onclick="togglePassword('password', this)" tabindex="-1" aria-label="Toggle password visibility">
+                <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </button>
+        </div>
 
         <label for="confirm_password">Confirm Password</label>
-        <input type="password" id="confirm_password" name="confirm_password" minlength="8" required>
+        <div class="password-wrapper">
+            <input type="password" id="confirm_password" name="confirm_password" minlength="8" required>
+            <button type="button" class="toggle-password" onclick="togglePassword('confirm_password', this)" tabindex="-1" aria-label="Toggle password visibility">
+                <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </button>
+        </div>
 
         <button type="submit" class="btn btn-primary">Register</button>
 

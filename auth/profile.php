@@ -177,13 +177,28 @@ render_header('My Profile', 'auth/profile.php');
             <input type="hidden" name="action" value="password">
 
             <label for="current_password">Current Password</label>
-            <input type="password" id="current_password" name="current_password" required>
+            <div class="password-wrapper">
+                <input type="password" id="current_password" name="current_password" required>
+                <button type="button" class="toggle-password" onclick="togglePassword('current_password', this)" tabindex="-1" aria-label="Toggle password visibility">
+                    <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                </button>
+            </div>
 
             <label for="new_password">New Password</label>
-            <input type="password" id="new_password" name="new_password" minlength="8" required>
+            <div class="password-wrapper">
+                <input type="password" id="new_password" name="new_password" minlength="8" required>
+                <button type="button" class="toggle-password" onclick="togglePassword('new_password', this)" tabindex="-1" aria-label="Toggle password visibility">
+                    <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                </button>
+            </div>
 
             <label for="confirm_password">Confirm New Password</label>
-            <input type="password" id="confirm_password" name="confirm_password" minlength="8" required>
+            <div class="password-wrapper">
+                <input type="password" id="confirm_password" name="confirm_password" minlength="8" required>
+                <button type="button" class="toggle-password" onclick="togglePassword('confirm_password', this)" tabindex="-1" aria-label="Toggle password visibility">
+                    <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                </button>
+            </div>
 
             <div class="form-actions">
                 <button type="submit" class="btn btn-primary">Change Password</button>

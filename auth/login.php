@@ -112,7 +112,12 @@ render_header('Login');
         <input type="text" id="username" name="username" value="<?= old('username') ?>" maxlength="30" required>
 
         <label for="password">Password</label>
-        <input type="password" id="password" name="password" required>
+        <div class="password-wrapper">
+            <input type="password" id="password" name="password" required>
+            <button type="button" class="toggle-password" onclick="togglePassword('password', this)" tabindex="-1" aria-label="Toggle password visibility">
+                <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </button>
+        </div>
 
         <button type="submit" class="btn btn-primary">Login</button>
 

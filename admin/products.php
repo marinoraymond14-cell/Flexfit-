@@ -115,7 +115,12 @@ render_header('Clothing Products', 'admin/products.php');
         <?= csrf_field() ?>
         <input type="hidden" name="id" id="delete-product-id" value="">
         <label for="admin_password">Admin Password</label>
-        <input type="password" id="admin_password" name="admin_password" required autocomplete="off" placeholder="Enter your password">
+        <div class="password-wrapper">
+            <input type="password" id="admin_password" name="admin_password" required autocomplete="off" placeholder="Enter your password">
+            <button type="button" class="toggle-password" onclick="togglePassword('admin_password', this)" tabindex="-1" aria-label="Toggle password visibility">
+                <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </button>
+        </div>
         <div class="checkout-actions" style="margin-top: 16px;">
             <button type="button" class="btn btn-secondary" onclick="closeDeleteModal()">Cancel</button>
             <button type="submit" class="btn btn-danger">Delete Product</button>

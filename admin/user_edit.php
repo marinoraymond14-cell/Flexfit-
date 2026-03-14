@@ -181,7 +181,12 @@ render_header('Manage Account', 'admin/users.php');
         <?php endif; ?>
 
         <label for="new_password">New Password (optional)</label>
-        <input type="password" id="new_password" name="new_password" minlength="8" placeholder="Leave blank to keep current password">
+        <div class="password-wrapper">
+            <input type="password" id="new_password" name="new_password" minlength="8" placeholder="Leave blank to keep current password">
+            <button type="button" class="toggle-password" onclick="togglePassword('new_password', this)" tabindex="-1" aria-label="Toggle password visibility">
+                <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </button>
+        </div>
 
         <div class="form-actions">
             <button type="submit" class="btn btn-primary">Save Changes</button>
