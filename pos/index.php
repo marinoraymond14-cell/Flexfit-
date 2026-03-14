@@ -501,7 +501,7 @@ render_header('Clothing POS', 'pos/index.php');
             </label>
             <label class="payment-option">
                 <input type="radio" name="payment_method_select" value="GCash">
-                <span class="payment-option-icon">📱</span>
+                <span class="payment-option-icon"><img src="<?= e(url('assets/uploads/icons/gcash.svg')) ?>" alt="GCash" style="width:28px;height:28px;object-fit:contain;"></span>
                 <span class="payment-option-label">GCash</span>
             </label>
             <label class="payment-option">
