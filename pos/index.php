@@ -53,16 +53,12 @@ if (is_post()) {
             redirect('pos/index.php');
         }
 
+        $_SESSION['cart'][$productId] = $newQty;
         if (!empty($_POST['buy_now'])) {
-            // Bypass cart and go straight to checkout with a pseudo-cart of just this item
-            $_SESSION['direct_checkout'] = [$productId => $newQty];
-            $_POST['payment_method'] = 'Cash'; // Default to cash for direct buy
-            $action = 'checkout_direct';
-        } else {
-            $_SESSION['cart'][$productId] = $newQty;
-            set_flash('success', 'Item added to cart.');
-            redirect('pos/index.php?added=1');
+            redirect('pos/index.php?checkout=1');
         }
+        set_flash('success', 'Item added to cart.');
+        redirect('pos/index.php?added=1');
     }
 
     if ($action === 'update') {
