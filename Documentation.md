@@ -1,23 +1,20 @@
 # Business POS Documentation
 
-Last updated: 2026-03-09
-
-This document reflects the current code in this repository and explains module behavior, access control, and feature coverage.
 
 ## 1) Status Snapshot
 
  
 
 - Implemented:
-  - Authentication (login/register/logout/profile)
+  - Authentication (login/register/logout/profile) with rate-limiting
+  - CSRF protection on state-changing forms
   - Admin dashboard and reporting
   - Account approval workflow (`pending` -> `approved`)
-  - Product CRUD with image upload support
-  - POS checkout with transaction safety and stock locking
+  - Product CRUD with image upload and soft deletion
+  - POS checkout with transaction safety, stock locking, and saved carts
   - CSV exports for reports
   - Responsive layout and role-based navigation
 - Remaining / improvement backlog:
-  - CSRF protection on POST forms
   - Automated tests (feature/integration coverage)
   - Additional hardening and operational logging
 
@@ -92,8 +89,9 @@ This document reflects the current code in this repository and explains module b
 ### `auth/login.php`
 - Displays `flexfitlogo.png` above the authentication forms.
 - Validates credentials and authenticates with `password_verify()`.
+- Implements rate-limiting (blocks after 5 failed attempts in 15 minutes).
 - If approval is enabled, blocks non-approved users with flash error.
-- On success, stores session and redirects by role.
+- On success, stores session, restores any saved pos cart from the database, and redirects by role.
 
 ### `auth/register.php`
 - Validates username/email/password/confirmation.
@@ -136,6 +134,12 @@ This document reflects the current code in this repository and explains module b
 - Approves pending user accounts.
 - Handles invalid ID, missing account, and already-approved states.
 
+### `admin/user_history.php`
+- Admin-only customer history page.
+- Displays all past orders and lifetime spend for a specific user.
+- Fetches lifetime total and order history with unique item counts.
+- Provides links to view the POS receipt for full past order details.
+
 ### `admin/products.php`
 - Admin-only product listing with search.
 - Supports product images via `product_images` table when available.
@@ -152,10 +156,15 @@ This document reflects the current code in this repository and explains module b
 - Validates product ID and edited fields.
 - Replaces image if a new one is uploaded; deletes previous file after successful commit.
 
+### `admin/product_archive.php`
+- Admin-only archive page to view and restore soft-deleted products.
+- Shows products where `archived_at` is not null.
+- Handles POST requests to restore a product by setting `archived_at` to NULL.
+
 ### `admin/product_delete.php`
-- Admin-only POST endpoint.
-- Deletes product and linked image file if present.
-- Handles FK-related deletion failures gracefully.
+- Admin-only POST endpoint requiring CSRF and an admin password verification.
+- Soft-deletes product by updating `archived_at` timestamp.
+- Handles FK-related deletion failures gracefully by avoiding hard deletes.
 
 ### `admin/reports.php`
 - Admin-only reporting screen.
@@ -210,6 +219,9 @@ This document reflects the current code in this repository and explains module b
 - Stores uploaded product images (JPG/PNG/WEBP).
 - Fallback image: `assets/images/no-image.svg`.
 
+### `assets/.htaccess`
+- Configures PHP upload limits securely via Apache directives.
+
 ### `assets/.user.ini`
 - Upload settings:
   - `upload_max_filesize=10M`
@@ -226,8 +238,10 @@ Implemented:
 - Hardened session cookies in bootstrap
 - Server-side validation on auth, products, profiles, and reports filters
 - Transactional checkout with row locking to prevent stock race conditions
+- CSRF tokens for state-changing forms (`verify_csrf()`)
+- Rate-limiting on login forms to deter brute force attacks
+- Admin actions verify password before processing structural changes like deletions
 
 Planned next hardening:
-- CSRF tokens for all state-changing forms
 - Broader audit logging for admin actions
 - Automated regression test suite

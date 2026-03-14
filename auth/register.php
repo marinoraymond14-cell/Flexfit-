@@ -117,9 +117,6 @@ render_header('Register');
 <div class="auth-wrap">
     <form class="card auth-card" method="post" action="<?= e(url('auth/register.php')) ?>" novalidate>
         <?= csrf_field() ?>
-        <div style="text-align: center; margin-bottom: 16px;">
-            <img src="<?= e(url('assets/uploads/products/flexfitlogo.png')) ?>" alt="FlexFit Logo" class="auth-logo">
-        </div>
         <h2 class="auth-title">FlexFit Apparel</h2>
         <p class="auth-subtitle">Create Your Account</p>
 

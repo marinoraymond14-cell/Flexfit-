@@ -93,7 +93,7 @@ function render_header(string $title, string $active = ''): void
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e($title) ?> | <?= e(APP_NAME) ?></title>
-    <script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+    <script>try{if(localStorage.getItem('theme')==='dark' && <?= $isGuest ? 'false' : 'true' ?>)document.documentElement.classList.add('dark')}catch(e){}</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -163,7 +163,6 @@ function render_header(string $title, string $active = ''): void
                     <span></span>
                 </button>
                 <div class="topbar-brand">
-                    <img src="<?= e(url('assets/uploads/products/flexfitlogo.png')) ?>" alt="FlexFit Logo" class="topbar-brand-logo">
                     <span class="topbar-brand-name">FlexFit Apparel</span>
                 </div>
                 <?php if ($showSearch): ?>
