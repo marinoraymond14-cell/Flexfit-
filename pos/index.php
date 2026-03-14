@@ -35,6 +35,10 @@ if (is_post()) {
         // Add selected product and quantity to cart after stock validation.
         $productId = to_int($_POST['product_id'] ?? 0);
         $quantity = max(1, to_int($_POST['quantity'] ?? 1, 1));
+        $size = sanitize_input($_POST['size'] ?? '');
+        if ($size === '' || !in_array($size, PRODUCT_SIZES, true)) {
+            $size = 'M';
+        }
 
         $stmt = $pdo->prepare('SELECT id, name, stock FROM products WHERE id = :id AND archived_at IS NULL LIMIT 1');
         $stmt->execute(['id' => $productId]);
@@ -45,27 +49,65 @@ if (is_post()) {
             redirect('pos/index.php');
         }
 
-        $currentQty = (int) ($_SESSION['cart'][$productId] ?? 0);
+        $cartKey = $productId . '_' . $size;
+        $currentQty = (int) ($_SESSION['cart'][$cartKey] ?? 0);
         $newQty = $currentQty + $quantity;
 
-        if ($newQty > (int) $product['stock']) {
+        // Check stock against ALL sizes of this product currently in cart
+        $totalInCartForProduct = 0;
+        foreach (($_SESSION['cart'] ?? []) as $k => $qtyInfo) {
+            if (strpos((string)$k, $productId . '_') === 0) {
+                $totalInCartForProduct += (int)$qtyInfo;
+            }
+        }
+        $newTotalQty = $totalInCartForProduct + $quantity;
+
+        if ($newTotalQty > (int) $product['stock']) {
             set_flash('error', 'Cannot add more than available stock for ' . (string) $product['name'] . '.');
             redirect('pos/index.php');
         }
 
-        $_SESSION['cart'][$productId] = $newQty;
-        if (!empty($_POST['buy_now'])) {
-            redirect('pos/index.php?checkout=1');
-        }
+        $_SESSION['cart'][$cartKey] = $newQty;
         set_flash('success', 'Item added to cart.');
         redirect('pos/index.php?added=1');
+    }
+
+    if ($action === 'buy_now') {
+        // Buy Now: validate size, add single item to cart (bypassing others), redirect to checkout.
+        $productId = to_int($_POST['product_id'] ?? 0);
+        $size = sanitize_input($_POST['size'] ?? '');
+
+        if ($size === '' || !in_array($size, PRODUCT_SIZES, true)) {
+            set_flash('error', 'Please select a size first.');
+            redirect('pos/index.php?buy_product=' . $productId);
+        }
+
+        $stmt = $pdo->prepare('SELECT id, name, stock FROM products WHERE id = :id AND archived_at IS NULL LIMIT 1');
+        $stmt->execute(['id' => $productId]);
+        $product = $stmt->fetch();
+
+        if (!$product) {
+            set_flash('error', 'Product not found.');
+            redirect('pos/index.php');
+        }
+
+        if ((int) $product['stock'] <= 0) {
+            set_flash('error', 'This product is out of stock.');
+            redirect('pos/index.php');
+        }
+
+        $cartKey = $productId . '_' . $size;
+
+        $_SESSION['cart_direct'] = [$cartKey => 1];
+
+        redirect('pos/index.php?checkout=direct');
     }
 
     if ($action === 'update') {
         // Update cart quantities or remove items.
         if (isset($_POST['remove_id'])) {
-            $removeId = to_int($_POST['remove_id'] ?? 0);
-            unset($_SESSION['cart'][$removeId]);
+            $removeKey = sanitize_input($_POST['remove_id'] ?? '');
+            unset($_SESSION['cart'][$removeKey]);
             set_flash('success', 'Item removed from cart.');
             redirect('pos/index.php');
         }
@@ -76,16 +118,19 @@ if (is_post()) {
             redirect('pos/index.php');
         }
 
-        foreach ($quantities as $productIdRaw => $quantityRaw) {
-            $productId = to_int($productIdRaw);
+        foreach ($quantities as $cartKeyRaw => $quantityRaw) {
+            $cartKey = sanitize_input((string) $cartKeyRaw);
+            $parts = explode('_', $cartKey);
+            $productId = to_int($parts[0] ?? 0);
             $quantity = to_int($quantityRaw);
 
             if ($productId <= 0) {
+                unset($_SESSION['cart'][$cartKey]);
                 continue;
             }
 
             if ($quantity <= 0) {
-                unset($_SESSION['cart'][$productId]);
+                unset($_SESSION['cart'][$cartKey]);
                 continue;
             }
 
@@ -94,16 +139,25 @@ if (is_post()) {
             $product = $stockStmt->fetch();
 
             if (!$product) {
-                unset($_SESSION['cart'][$productId]);
+                unset($_SESSION['cart'][$cartKey]);
                 continue;
             }
 
-            if ($quantity > (int) $product['stock']) {
+            // Must check total stock across ALL sizes of this product
+            $totalInCartForProductWithoutThisKey = 0;
+            foreach (($_SESSION['cart'] ?? []) as $k => $qtyInfo) {
+                if ($k !== $cartKey && strpos((string)$k, $productId . '_') === 0) {
+                    $totalInCartForProductWithoutThisKey += (int)$qtyInfo;
+                }
+            }
+            $newTotalQty = $totalInCartForProductWithoutThisKey + $quantity;
+
+            if ($newTotalQty > (int) $product['stock']) {
                 set_flash('error', 'Requested quantity exceeds stock for product ID ' . (string) $productId . '.');
                 redirect('pos/index.php');
             }
 
-            $_SESSION['cart'][$productId] = $quantity;
+            $_SESSION['cart'][$cartKey] = $quantity;
         }
 
         set_flash('success', 'Cart updated.');
@@ -111,10 +165,12 @@ if (is_post()) {
     }
 
     if ($action === 'checkout') {
+        $isDirect = ($_POST['checkout_type'] ?? '') === 'direct';
+        $cart = $isDirect ? ($_SESSION['cart_direct'] ?? []) : ($_SESSION['cart'] ?? []);
+
         // Finalize checkout using a DB transaction.
-        $cart = $_SESSION['cart'];
         if (!$cart) {
-            set_flash('error', 'Cart is empty.');
+            set_flash('error', $isDirect ? 'Direct checkout expired.' : 'Cart is empty.');
             redirect('pos/index.php');
         }
 
@@ -133,8 +189,10 @@ if (is_post()) {
 
             $productStmt = $pdo->prepare('SELECT id, name, price, stock FROM products WHERE id = :id LIMIT 1 FOR UPDATE');
 
-            foreach ($cart as $productId => $qty) {
-                $productId = (int) $productId;
+            foreach ($cart as $key => $qty) {
+                $parts = explode('_', (string)$key);
+                $productId = (int) $parts[0];
+                $size = $parts[1] ?? 'M';
                 $qty = (int) $qty;
 
                 if ($qty <= 0) {
@@ -159,6 +217,7 @@ if (is_post()) {
                 $items[] = [
                     'id' => (int) $product['id'],
                     'name' => (string) $product['name'],
+                    'size' => $size,
                     'price' => $price,
                     'qty' => $qty,
                     'line_total' => $lineTotal,
@@ -204,13 +263,17 @@ if (is_post()) {
 
             // Commit transaction and clear cart on success.
             $pdo->commit();
-            $_SESSION['cart'] = [];
-
-            // Also clear saved cart from DB.
-            try {
-                $clearCartStmt = $pdo->prepare('DELETE FROM saved_carts WHERE user_id = :uid');
-                $clearCartStmt->execute(['uid' => (int) $user['id']]);
-            } catch (Throwable) {}
+            
+            if ($isDirect) {
+                unset($_SESSION['cart_direct']);
+            } else {
+                $_SESSION['cart'] = [];
+                // Also clear saved cart from DB.
+                try {
+                    $clearCartStmt = $pdo->prepare('DELETE FROM saved_carts WHERE user_id = :uid');
+                    $clearCartStmt->execute(['uid' => (int) $user['id']]);
+                } catch (Throwable) {}
+            }
 
             set_flash('success', 'Checkout complete. Sale #' . (string) $saleId . ' recorded.');
             
@@ -259,16 +322,25 @@ $productsStmt = $pdo->prepare($productsSql);
 $productsStmt->execute($productsParams);
 $products = $productsStmt->fetchAll();
 
-// Build display-ready cart data and grand total.
-$cart = $_SESSION['cart'];
-$cartItems = [];
-$grandTotal = 0.0;
-$totalQty = 0;
+// Build display-ready cart data.
+function get_cart_display_data(PDO $pdo, array $cartData, bool $imagesEnabled): array {
+    $items = [];
+    $grandTotal = 0.0;
+    $totalQty = 0;
 
-if ($cart) {
-    $ids = array_keys($cart);
+    if (!$cartData) {
+        return [$items, $grandTotal, $totalQty];
+    }
+
+    $ids = [];
+    foreach (array_keys($cartData) as $k) {
+        $parts = explode('_', (string)$k);
+        $ids[] = (int) $parts[0];
+    }
+    $ids = array_unique($ids);
+    
     $placeholders = implode(',', array_fill(0, count($ids), '?'));
-    $cartSql = $imagesEnabled
+    $sql = $imagesEnabled
         ? "SELECT p.id, p.name, p.size, p.price, p.stock, pi.image_path
            FROM products p
            LEFT JOIN product_images pi ON pi.product_id = p.id
@@ -277,16 +349,18 @@ if ($cart) {
            FROM products p
            WHERE p.id IN ({$placeholders})";
 
-    $cartStmt = $pdo->prepare($cartSql);
-    $cartStmt->execute(array_map('intval', $ids));
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute(array_map('intval', $ids));
     $productMap = [];
 
-    foreach ($cartStmt->fetchAll() as $product) {
+    foreach ($stmt->fetchAll() as $product) {
         $productMap[(int) $product['id']] = $product;
     }
 
-    foreach ($cart as $id => $qty) {
-        $id = (int) $id;
+    foreach ($cartData as $key => $qty) {
+        $parts = explode('_', (string)$key);
+        $id = (int) $parts[0];
+        $size = $parts[1] ?? 'M';
         $qty = (int) $qty;
 
         if (!isset($productMap[$id])) {
@@ -298,10 +372,11 @@ if ($cart) {
         $grandTotal += $lineTotal;
         $totalQty += $qty;
 
-        $cartItems[] = [
+        $items[] = [
+            'cart_key' => $key,
             'id' => $id,
             'name' => (string) $product['name'],
-            'size' => (string) ($product['size'] ?? 'M'),
+            'size' => $size,
             'price' => (float) $product['price'],
             'stock' => (int) $product['stock'],
             'image_path' => (string) ($product['image_path'] ?? ''),
@@ -309,6 +384,20 @@ if ($cart) {
             'line_total' => $lineTotal,
         ];
     }
+    
+    return [$items, $grandTotal, $totalQty];
+}
+
+$cart = $_SESSION['cart'] ?? [];
+[$cartItems, $grandTotal, $totalQty] = get_cart_display_data($pdo, $cart, $imagesEnabled);
+
+$isDirectCheckout = isset($_GET['checkout']) && $_GET['checkout'] === 'direct';
+if ($isDirectCheckout && !empty($_SESSION['cart_direct'])) {
+    [$checkoutItems, $checkoutGrandTotal, $checkoutTotalQty] = get_cart_display_data($pdo, $_SESSION['cart_direct'], $imagesEnabled);
+} else {
+    $checkoutItems = $cartItems;
+    $checkoutGrandTotal = $grandTotal;
+    $checkoutTotalQty = $totalQty;
 }
 ?>
 
@@ -371,14 +460,7 @@ render_header('Clothing POS', 'pos/index.php');
                             <?php if ((int) $product['stock'] <= 0): ?>
                                 <span class="role-badge role-user">Out of stock</span>
                             <?php else: ?>
-                                <form method="post" action="<?= e(url('pos/index.php')) ?>" onclick="event.stopPropagation();" class="buy-now-form">
-                                    <?= csrf_field() ?>
-                                    <input type="hidden" name="action" value="add">
-                                    <input type="hidden" name="product_id" value="<?= e((string) $product['id']) ?>">
-                                    <input type="hidden" name="quantity" value="1">
-                                    <input type="hidden" name="buy_now" value="1">
-                                    <button type="submit" class="btn btn-buy-now">Buy Now</button>
-                                </form>
+                                <a href="<?= e(url('pos/index.php?buy_product=' . (string) $product['id'])) ?>" class="btn btn-buy-now" onclick="event.stopPropagation();">Buy Now</a>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -387,6 +469,64 @@ render_header('Clothing POS', 'pos/index.php');
         </div>
     </section>
 </div>
+
+<?php
+// ========== BUY NOW: SIZE SELECTION PAGE ==========
+$buyProductId = to_int($_GET['buy_product'] ?? 0);
+if ($buyProductId > 0) {
+    $buyStmt = $pdo->prepare(
+        $imagesEnabled
+            ? 'SELECT p.id, p.name, p.size, p.price, p.stock, pi.image_path
+               FROM products p
+               LEFT JOIN product_images pi ON pi.product_id = p.id
+               WHERE p.id = :id AND p.archived_at IS NULL LIMIT 1'
+            : 'SELECT p.id, p.name, p.size, p.price, p.stock, "" AS image_path
+               FROM products p
+               WHERE p.id = :id AND p.archived_at IS NULL LIMIT 1'
+    );
+    $buyStmt->execute(['id' => $buyProductId]);
+    $buyProduct = $buyStmt->fetch();
+
+    if ($buyProduct && (int) $buyProduct['stock'] > 0) {
+?>
+<div class="buy-now-overlay" id="buy-now-overlay">
+    <div class="buy-now-page">
+        <a href="<?= e(url('pos/index.php')) ?>" class="buy-now-back">← Back to Products</a>
+        <div class="buy-now-product-card">
+            <img src="<?= e(product_image_url((string) ($buyProduct['image_path'] ?? ''))) ?>" alt="<?= e($buyProduct['name']) ?>">
+            <div class="buy-now-product-info">
+                <h2><?= e($buyProduct['name']) ?></h2>
+                <p class="buy-now-price"><?= e(money((float) $buyProduct['price'])) ?></p>
+                <p class="buy-now-stock muted">In stock: <?= e((string) $buyProduct['stock']) ?></p>
+
+                <form method="post" action="<?= e(url('pos/index.php')) ?>" id="buy-now-form">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="action" value="buy_now">
+                    <input type="hidden" name="product_id" value="<?= e((string) $buyProduct['id']) ?>">
+
+                    <label class="buy-now-label">Select Size</label>
+                    <div class="buy-now-sizes">
+                        <?php foreach (PRODUCT_SIZES as $index => $s): ?>
+                            <label class="buy-now-size-option-wrapper">
+                                <input type="radio" name="size" value="<?= e($s) ?>" class="buy-now-size-radio" <?= $index === 2 ? 'checked' : '' ?>>
+                                <span class="buy-now-size-option"><?= e($s) ?></span>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary buy-now-submit">Proceed to Payment</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+<?php
+    } else {
+        set_flash('error', 'Product not found or out of stock.');
+        redirect('pos/index.php');
+    }
+}
+?>
 
 <!-- ========== PRODUCT SELECTION MODAL ========== -->
 <div class="modal-backdrop" id="product-modal-backdrop" onclick="closeProductModal()"></div>
@@ -401,8 +541,11 @@ render_header('Clothing POS', 'pos/index.php');
 
             <label class="modal-label">Select Size</label>
             <div class="size-picker" id="pm-sizes">
-                <?php foreach (PRODUCT_SIZES as $s): ?>
-                    <button type="button" class="size-option" data-size="<?= e($s) ?>" onclick="selectSize(this)"><?= e($s) ?></button>
+                <?php foreach (PRODUCT_SIZES as $index => $s): ?>
+                    <label class="size-option-label">
+                        <input type="radio" name="size" value="<?= e($s) ?>" form="pm-form" <?= $index === 2 ? 'checked' : '' ?> style="display: none;">
+                        <span class="size-option"><?= e($s) ?></span>
+                    </label>
                 <?php endforeach; ?>
             </div>
 
@@ -446,9 +589,9 @@ render_header('Clothing POS', 'pos/index.php');
                         <strong><?= e($item['name']) ?></strong>
                         <span><?= e(money($item['price'])) ?> · <?= e($item['size']) ?></span>
                     </div>
-                    <input class="cart-qty" type="number" name="quantities[<?= e((string) $item['id']) ?>]" value="<?= e((string) $item['qty']) ?>" min="0" max="<?= e((string) $item['stock']) ?>" data-price="<?= e((string) $item['price']) ?>">
+                    <input class="cart-qty" type="number" name="quantities[<?= e((string) $item['cart_key']) ?>]" value="<?= e((string) $item['qty']) ?>" min="0" max="<?= e((string) $item['stock']) ?>" data-price="<?= e((string) $item['price']) ?>">
                     <span class="line-total"><?= e(money($item['line_total'])) ?></span>
-                    <button type="submit" class="btn btn-danger btn-sm" name="remove_id" value="<?= e((string) $item['id']) ?>">✕</button>
+                    <button type="submit" class="btn btn-danger btn-sm" name="remove_id" value="<?= e((string) $item['cart_key']) ?>">✕</button>
                 </div>
             <?php endforeach; ?>
         </div>
@@ -477,7 +620,7 @@ render_header('Clothing POS', 'pos/index.php');
     <p class="muted">Review your order before placing it.</p>
 
     <div class="checkout-summary">
-        <?php foreach ($cartItems as $item): ?>
+        <?php foreach ($checkoutItems as $item): ?>
             <div class="checkout-item">
                 <span><?= e($item['name']) ?> (<?= e($item['size']) ?>)</span>
                 <span>×<?= e((string) $item['qty']) ?></span>
@@ -485,8 +628,8 @@ render_header('Clothing POS', 'pos/index.php');
             </div>
         <?php endforeach; ?>
         <div class="checkout-total">
-            <span>Total (<?= e((string) $totalQty) ?> item<?= $totalQty !== 1 ? 's' : '' ?>)</span>
-            <strong><?= e(money($grandTotal)) ?></strong>
+            <span>Total (<?= e((string) $checkoutTotalQty) ?> item<?= $checkoutTotalQty !== 1 ? 's' : '' ?>)</span>
+            <strong><?= e(money($checkoutGrandTotal)) ?></strong>
         </div>
     </div>
 
@@ -541,9 +684,11 @@ render_header('Clothing POS', 'pos/index.php');
         document.getElementById('pm-qty').max = stock;
         document.getElementById('pm-quantity-hidden').value = '1';
 
-        // Reset size selection
-        document.querySelectorAll('.size-option').forEach(btn => btn.classList.remove('active'));
-        document.querySelectorAll('.size-option')[2].classList.add('active'); // default M
+        // Reset size selection to M
+        const defaultRadio = document.querySelector('input[name="size"][value="M"]');
+        if (defaultRadio) {
+            defaultRadio.checked = true;
+        }
 
         document.getElementById('product-modal').classList.add('open');
         document.getElementById('product-modal-backdrop').classList.add('open');
@@ -555,8 +700,7 @@ render_header('Clothing POS', 'pos/index.php');
     };
 
     window.selectSize = function (btn) {
-        document.querySelectorAll('.size-option').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
+        // Obsolete function, pure HTML radio buttons used now
     };
 
     window.changeModalQty = function (delta) {
@@ -588,11 +732,6 @@ render_header('Clothing POS', 'pos/index.php');
     openCartDrawer();
     <?php endif; ?>
 
-    // Auto-open checkout modal if Buy Now was clicked
-    <?php if (isset($_GET['checkout'])): ?>
-    openCheckoutModal();
-    <?php endif; ?>
-
     // ---- Checkout confirmation modal ----
     window.openCheckoutModal = function () {
         closeCartDrawer();
@@ -606,6 +745,11 @@ render_header('Clothing POS', 'pos/index.php');
         document.getElementById('checkout-modal').classList.remove('open');
         document.getElementById('checkout-modal-backdrop').classList.remove('open');
     };
+
+    // Auto-open checkout modal if checkout parameter is present
+    <?php if (isset($_GET['checkout'])): ?>
+    openCheckoutModal();
+    <?php endif; ?>
 
     // ---- Payment method selection ----
     var paymentRadios = document.querySelectorAll('input[name="payment_method_select"]');
