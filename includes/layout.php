@@ -205,9 +205,9 @@ function render_header(string $title, string $active = ''): void
                                 <span><?= e(strtoupper((string) $user['role'])) ?></span>
                             </div>
                             <a href="<?= e(url('auth/profile.php')) ?>">My Profile</a>
-                            <form method="post" action="<?= e(url('auth/logout.php')) ?>" style="display:inline">
+                            <form method="post" action="<?= e(url('auth/logout.php')) ?>" style="display:block; border-top: 1px solid #ececf2;">
                                 <?= csrf_field() ?>
-                                <button type="submit" class="profile-logout" style="background:none;border:none;cursor:pointer;font:inherit;color:inherit;padding:8px 16px;width:100%;text-align:left;">Logout</button>
+                                <button type="submit" class="profile-logout" style="background:none;border:none;cursor:pointer;font-weight:600;font-size:0.9rem;font-family:inherit;width:100%;text-align:left;padding:10px 12px;display:block;">Logout</button>
                             </form>
                         </div>
                     </div>

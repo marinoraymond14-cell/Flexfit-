@@ -594,6 +594,10 @@ a {
     color: #8a1e1e;
 }
 
+.profile-dropdown .profile-logout:hover {
+    background: #f4f4f8;
+}
+
 body.sidebar-menu-collapsed .sidebar {
     width: 72px;
     padding: 20px 10px;
