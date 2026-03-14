@@ -100,8 +100,8 @@ function render_header(string $title, string $active = ''): void
     <link rel="stylesheet" href="<?= e(url('assets/css/styles.css') . '?v=' . $cssVersion) ?>">
     <style>
         .password-wrapper { position: relative; display: flex; align-items: center; width: 100%; }
-        .password-wrapper input[type="password"], .password-wrapper input[type="text"] { width: 100%; padding-right: 44px; }
-        .toggle-password { position: absolute; right: 12px; background: transparent; border: none; padding: 0; margin: 0; cursor: pointer; display: none; align-items: center; justify-content: center; }
+        .password-wrapper input[type="password"], .password-wrapper input[type="text"] { width: 100%; padding-right: 44px !important; }
+        .toggle-password { position: absolute; right: 12px; z-index: 10; background: transparent; border: none; padding: 0; margin: 0; cursor: pointer; display: none; align-items: center; justify-content: center; }
         .toggle-password.show { display: flex; }
         .toggle-password img { width: 22px; height: 22px; object-fit: contain; mix-blend-mode: multiply; opacity: 0.6; transition: opacity 0.2s ease; }
         .toggle-password:hover img { opacity: 1; }
