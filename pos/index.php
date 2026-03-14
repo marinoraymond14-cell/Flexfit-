@@ -53,10 +53,12 @@ if (is_post()) {
             redirect('pos/index.php');
         }
 
-        $_SESSION['cart'][$productId] = $newQty;
         if (!empty($_POST['buy_now'])) {
-            redirect('pos/index.php?checkout=1');
+            $_SESSION['direct_checkout'] = [$productId => $newQty];
+            redirect('pos/index.php?checkout=direct');
         }
+        
+        $_SESSION['cart'][$productId] = $newQty;
         set_flash('success', 'Item added to cart.');
         redirect('pos/index.php?added=1');
     }
@@ -110,9 +112,10 @@ if (is_post()) {
         redirect('pos/index.php');
     }
 
-    if ($action === 'checkout' || $action === 'checkout_direct') {
+    if ($action === 'checkout') {
         // Finalize checkout using a DB transaction.
-        $cart = ($action === 'checkout_direct' && isset($_SESSION['direct_checkout'])) ? $_SESSION['direct_checkout'] : $_SESSION['cart'];
+        $isDirect = sanitize_input($_POST['checkout_type'] ?? '') === 'direct';
+        $cart = $isDirect ? ($_SESSION['direct_checkout'] ?? []) : $_SESSION['cart'];
         if (!$cart) {
             set_flash('error', 'Cart is empty.');
             redirect('pos/index.php');
@@ -205,7 +208,7 @@ if (is_post()) {
             // Commit transaction and clear cart on success.
             $pdo->commit();
             
-            if ($action === 'checkout_direct') {
+            if ($isDirect) {
                 unset($_SESSION['direct_checkout']);
             } else {
                 $_SESSION['cart'] = [];
@@ -304,6 +307,62 @@ if ($cart) {
         $totalQty += $qty;
 
         $cartItems[] = [
+            'id' => $id,
+            'name' => (string) $product['name'],
+            'size' => (string) ($product['size'] ?? 'M'),
+            'price' => (float) $product['price'],
+            'stock' => (int) $product['stock'],
+            'image_path' => (string) ($product['image_path'] ?? ''),
+            'qty' => $qty,
+            'line_total' => $lineTotal,
+        ];
+    }
+}
+
+// Build checkout summary if direct checkout requested
+$checkoutItems = $cartItems;
+$checkoutTotalQty = $totalQty;
+$checkoutGrandTotal = $grandTotal;
+
+if (isset($_GET['checkout']) && $_GET['checkout'] === 'direct' && !empty($_SESSION['direct_checkout'])) {
+    $checkoutItems = [];
+    $checkoutGrandTotal = 0.0;
+    $checkoutTotalQty = 0;
+    
+    $directIds = array_keys($_SESSION['direct_checkout']);
+    $directPlaceholders = implode(',', array_fill(0, count($directIds), '?'));
+    
+    $directSql = $imagesEnabled
+        ? "SELECT p.id, p.name, p.size, p.price, p.stock, pi.image_path
+           FROM products p
+           LEFT JOIN product_images pi ON pi.product_id = p.id
+           WHERE p.id IN ({$directPlaceholders})"
+        : "SELECT p.id, p.name, p.size, p.price, p.stock, '' AS image_path
+           FROM products p
+           WHERE p.id IN ({$directPlaceholders})";
+
+    $directStmt = $pdo->prepare($directSql);
+    $directStmt->execute(array_map('intval', $directIds));
+    $directMap = [];
+
+    foreach ($directStmt->fetchAll() as $product) {
+        $directMap[(int) $product['id']] = $product;
+    }
+
+    foreach ($_SESSION['direct_checkout'] as $id => $qty) {
+        $id = (int) $id;
+        $qty = (int) $qty;
+
+        if (!isset($directMap[$id])) {
+            continue;
+        }
+
+        $product = $directMap[$id];
+        $lineTotal = (float) $product['price'] * $qty;
+        $checkoutGrandTotal += $lineTotal;
+        $checkoutTotalQty += $qty;
+
+        $checkoutItems[] = [
             'id' => $id,
             'name' => (string) $product['name'],
             'size' => (string) ($product['size'] ?? 'M'),
@@ -482,7 +541,7 @@ render_header('Clothing POS', 'pos/index.php');
     <p class="muted">Review your order before placing it.</p>
 
     <div class="checkout-summary">
-        <?php foreach ($cartItems as $item): ?>
+        <?php foreach ($checkoutItems as $item): ?>
             <div class="checkout-item">
                 <span><?= e($item['name']) ?> (<?= e($item['size']) ?>)</span>
                 <span>×<?= e((string) $item['qty']) ?></span>
@@ -490,8 +549,8 @@ render_header('Clothing POS', 'pos/index.php');
             </div>
         <?php endforeach; ?>
         <div class="checkout-total">
-            <span>Total (<?= e((string) $totalQty) ?> item<?= $totalQty !== 1 ? 's' : '' ?>)</span>
-            <strong><?= e(money($grandTotal)) ?></strong>
+            <span>Total (<?= e((string) $checkoutTotalQty) ?> item<?= $checkoutTotalQty !== 1 ? 's' : '' ?>)</span>
+            <strong><?= e(money($checkoutGrandTotal)) ?></strong>
         </div>
     </div>
 
@@ -522,6 +581,9 @@ render_header('Clothing POS', 'pos/index.php');
         <form method="post" action="<?= e(url('pos/index.php')) ?>" style="display:inline" id="checkout-form">
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="checkout">
+            <?php if (isset($_GET['checkout']) && $_GET['checkout'] === 'direct'): ?>
+            <input type="hidden" name="checkout_type" value="direct">
+            <?php endif; ?>
             <input type="hidden" name="payment_method" id="checkout-payment-method" value="Cash">
             <button type="submit" class="btn btn-primary">Confirm & Pay</button>
         </form>
