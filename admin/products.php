@@ -118,7 +118,7 @@ render_header('Clothing Products', 'admin/products.php');
         <div class="password-wrapper">
             <input type="password" id="admin_password" name="admin_password" required autocomplete="off" placeholder="Enter your password">
             <button type="button" class="toggle-password" onclick="togglePassword('admin_password', this)" tabindex="-1" aria-label="Toggle password visibility">
-                <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                <img src="<?= e(url('assets/uploads/icons/eye.png')) ?>" alt="Show" />
             </button>
         </div>
         <div class="checkout-actions" style="margin-top: 16px;">
