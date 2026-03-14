@@ -11,7 +11,7 @@ require_admin();
 $imagesEnabled = has_product_images_table($pdo);
 $searchTerm = sanitize_input($_GET['q'] ?? '');
 
-// Build optional product-name search filter.
+// Build optional product-name search filter (exclude archived products).
 $sql = $imagesEnabled
     ? 'SELECT p.id, p.name, p.size, p.price, p.stock, p.updated_at, pi.image_path
        FROM products p
@@ -19,18 +19,20 @@ $sql = $imagesEnabled
     : 'SELECT p.id, p.name, p.size, p.price, p.stock, p.updated_at, "" AS image_path
        FROM products p';
 $params = [];
+$conditions = ['p.archived_at IS NULL'];
 if ($searchTerm !== '') {
-    $sql .= ' WHERE p.name LIKE :keyword';
+    $conditions[] = 'p.name LIKE :keyword';
     $params['keyword'] = '%' . $searchTerm . '%';
 }
+$sql .= ' WHERE ' . implode(' AND ', $conditions);
 $sql .= ' ORDER BY p.name ASC';
 
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 $products = $stmt->fetchAll();
 
-// Get low-stock list for the warning banner.
-$lowStockStmt = $pdo->prepare('SELECT name, stock FROM products WHERE stock <= :threshold ORDER BY stock ASC, name ASC');
+// Get low-stock list for the warning banner (exclude archived).
+$lowStockStmt = $pdo->prepare('SELECT name, stock FROM products WHERE stock <= :threshold AND archived_at IS NULL ORDER BY stock ASC, name ASC');
 $lowStockStmt->execute(['threshold' => LOW_STOCK_THRESHOLD]);
 $lowStockProducts = $lowStockStmt->fetchAll();
 
@@ -40,7 +42,10 @@ render_header('Clothing Products', 'admin/products.php');
 <section class="card">
     <div class="section-head">
         <h3>Clothing Inventory Management</h3>
-        <a class="btn btn-primary" href="<?= e(url('admin/product_create.php')) ?>">Add Clothing Item</a>
+        <div style="display:flex;gap:10px;align-items:center;">
+            <a class="btn btn-secondary" href="<?= e(url('admin/product_archive.php')) ?>">📦 Archive</a>
+            <a class="btn btn-primary" href="<?= e(url('admin/product_create.php')) ?>">Add Clothing Item</a>
+        </div>
     </div>
 
     <?php if ($searchTerm !== ''): ?>
@@ -90,10 +95,7 @@ render_header('Clothing Products', 'admin/products.php');
                     <td><?= e((string) $product['updated_at']) ?></td>
                     <td class="actions">
                         <a class="btn btn-secondary" href="<?= e(url('admin/product_edit.php?id=' . (int) $product['id'])) ?>">Edit</a>
-                        <form method="post" action="<?= e(url('admin/product_delete.php')) ?>" onsubmit="return confirm('Delete this product?');">
-                            <input type="hidden" name="id" value="<?= e((string) $product['id']) ?>">
-                            <button type="submit" class="btn btn-danger">Delete</button>
-                        </form>
+                        <button type="button" class="btn btn-danger" onclick="openDeleteModal(<?= e((string) $product['id']) ?>, '<?= e(addslashes($product['name'])) ?>')">Delete</button>
                     </td>
                 </tr>
             <?php endforeach; ?>
@@ -101,4 +103,43 @@ render_header('Clothing Products', 'admin/products.php');
         </table>
     </div>
 </section>
+
+<!-- ========== DELETE PASSWORD MODAL ========== -->
+<div class="modal-backdrop" id="delete-modal-backdrop" onclick="closeDeleteModal()"></div>
+<div class="modal-panel delete-password-modal" id="delete-modal">
+    <button type="button" class="modal-close" onclick="closeDeleteModal()">✕</button>
+    <h2>🔒 Confirm Delete</h2>
+    <p class="muted">Enter your admin password to archive <strong id="delete-product-name"></strong>.</p>
+
+    <form method="post" action="<?= e(url('admin/product_delete.php')) ?>" id="delete-form">
+        <?= csrf_field() ?>
+        <input type="hidden" name="id" id="delete-product-id" value="">
+        <label for="admin_password">Admin Password</label>
+        <input type="password" id="admin_password" name="admin_password" required autocomplete="off" placeholder="Enter your password">
+        <div class="checkout-actions" style="margin-top: 16px;">
+            <button type="button" class="btn btn-secondary" onclick="closeDeleteModal()">Cancel</button>
+            <button type="submit" class="btn btn-danger">Delete Product</button>
+        </div>
+    </form>
+</div>
+
+<script>
+(function () {
+    window.openDeleteModal = function (id, name) {
+        document.getElementById('delete-product-id').value = id;
+        document.getElementById('delete-product-name').textContent = name;
+        document.getElementById('admin_password').value = '';
+        document.getElementById('delete-modal').classList.add('open');
+        document.getElementById('delete-modal-backdrop').classList.add('open');
+        setTimeout(function () {
+            document.getElementById('admin_password').focus();
+        }, 100);
+    };
+
+    window.closeDeleteModal = function () {
+        document.getElementById('delete-modal').classList.remove('open');
+        document.getElementById('delete-modal-backdrop').classList.remove('open');
+    };
+})();
+</script>
 <?php render_footer(); ?>

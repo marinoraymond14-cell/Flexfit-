@@ -30,8 +30,11 @@ if (!$account) {
 
 $currentAdmin = current_user();
 $isEditingSelf = $currentAdmin && (int) $currentAdmin['id'] === (int) $account['id'];
+$isAdmin = ((string) $account['role']) === 'admin';
 
 if (is_post()) {
+    verify_csrf();
+
     $username = sanitize_input($_POST['username'] ?? '');
     $email = strtolower(sanitize_input($_POST['email'] ?? ''));
     $role = sanitize_input($_POST['role'] ?? '');
@@ -71,8 +74,16 @@ if (is_post()) {
         $errors[] = 'You cannot set your own account to pending.';
     }
 
-    if ($newPassword !== '' && strlen($newPassword) < 6) {
-        $errors[] = 'New password must be at least 6 characters.';
+    if ($newPassword !== '' && strlen($newPassword) < 8) {
+        $errors[] = 'New password must be at least 8 characters.';
+    }
+
+    if ($newPassword !== '' && !preg_match('/[A-Z]/', $newPassword)) {
+        $errors[] = 'New password must contain at least one uppercase letter.';
+    }
+
+    if ($newPassword !== '' && !preg_match('/[0-9]/', $newPassword)) {
+        $errors[] = 'New password must contain at least one number.';
     }
 
     if (!$errors) {
@@ -143,6 +154,7 @@ render_header('Manage Account', 'admin/users.php');
     <h3>Manage Account #<?= e((string) $account['id']) ?></h3>
     <p class="muted">Created: <?= e((string) $account['created_at']) ?></p>
     <form method="post" action="<?= e(url('admin/user_edit.php?id=' . $id)) ?>" novalidate>
+        <?= csrf_field() ?>
         <label for="username">Username</label>
         <input type="text" id="username" name="username" value="<?= old('username', (string) $account['username']) ?>" maxlength="30" required>
 
@@ -151,12 +163,15 @@ render_header('Manage Account', 'admin/users.php');
 
         <label for="role">Role</label>
         <?php $selectedRole = old('role', (string) $account['role']); ?>
-        <select id="role" name="role" required>
-            <option value="admin" <?= $selectedRole === 'admin' ? 'selected' : '' ?>>Admin</option>
-            <option value="user" <?= $selectedRole === 'user' ? 'selected' : '' ?>>User</option>
-        </select>
+        <?php if ($isAdmin): ?>
+            <input type="hidden" name="role" value="admin">
+            <input type="text" id="role" value="Admin" readonly class="locked-input">
+        <?php else: ?>
+            <input type="hidden" name="role" value="user">
+            <input type="text" id="role" value="User" readonly class="locked-input">
+        <?php endif; ?>
 
-        <?php if ($approvalEnabled): ?>
+        <?php if ($approvalEnabled && !$isAdmin): ?>
             <label for="approval_status">Approval Status</label>
             <?php $selectedApproval = old('approval_status', (string) ($account['approval_status'] ?? 'approved')); ?>
             <select id="approval_status" name="approval_status" required>
@@ -166,7 +181,7 @@ render_header('Manage Account', 'admin/users.php');
         <?php endif; ?>
 
         <label for="new_password">New Password (optional)</label>
-        <input type="password" id="new_password" name="new_password" minlength="6" placeholder="Leave blank to keep current password">
+        <input type="password" id="new_password" name="new_password" minlength="8" placeholder="Leave blank to keep current password">
 
         <div class="form-actions">
             <button type="submit" class="btn btn-primary">Save Changes</button>

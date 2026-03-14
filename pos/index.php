@@ -27,6 +27,8 @@ if (!isset($_SESSION['cart']) || !is_array($_SESSION['cart'])) {
 
 // Handle POS actions posted from forms.
 if (is_post()) {
+    verify_csrf();
+
     $action = sanitize_input($_POST['action'] ?? '');
 
     if ($action === 'add') {
@@ -34,7 +36,7 @@ if (is_post()) {
         $productId = to_int($_POST['product_id'] ?? 0);
         $quantity = max(1, to_int($_POST['quantity'] ?? 1, 1));
 
-        $stmt = $pdo->prepare('SELECT id, name, stock FROM products WHERE id = :id LIMIT 1');
+        $stmt = $pdo->prepare('SELECT id, name, stock FROM products WHERE id = :id AND archived_at IS NULL LIMIT 1');
         $stmt->execute(['id' => $productId]);
         $product = $stmt->fetch();
 
@@ -113,6 +115,12 @@ if (is_post()) {
             redirect('pos/index.php');
         }
 
+        $paymentMethod = sanitize_input($_POST['payment_method'] ?? 'Cash');
+        $allowedMethods = ['Cash', 'GCash', 'Credit/Debit Card'];
+        if (!in_array($paymentMethod, $allowedMethods, true)) {
+            $paymentMethod = 'Cash';
+        }
+
         try {
             $pdo->beginTransaction();
 
@@ -158,11 +166,12 @@ if (is_post()) {
                 throw new RuntimeException('Cart has no valid items.');
             }
 
-            // Create sale header first.
-            $saleStmt = $pdo->prepare('INSERT INTO sales (cashier_id, total_amount) VALUES (:cashier_id, :total_amount)');
+            // Create sale header with payment method.
+            $saleStmt = $pdo->prepare('INSERT INTO sales (cashier_id, total_amount, payment_method) VALUES (:cashier_id, :total_amount, :payment_method)');
             $saleStmt->execute([
                 'cashier_id' => (int) $user['id'],
                 'total_amount' => $totalAmount,
+                'payment_method' => $paymentMethod,
             ]);
 
             $saleId = (int) $pdo->lastInsertId();
@@ -193,6 +202,13 @@ if (is_post()) {
             // Commit transaction and clear cart on success.
             $pdo->commit();
             $_SESSION['cart'] = [];
+
+            // Also clear saved cart from DB.
+            try {
+                $clearCartStmt = $pdo->prepare('DELETE FROM saved_carts WHERE user_id = :uid');
+                $clearCartStmt->execute(['uid' => (int) $user['id']]);
+            } catch (Throwable) {}
+
             set_flash('success', 'Checkout complete. Sale #' . (string) $saleId . ' recorded.');
             
             // Redirect to receipt page instead of reloading POS
@@ -202,13 +218,14 @@ if (is_post()) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-            set_flash('error', $exception->getMessage());
+            set_flash('error', 'An error occurred during checkout. Please try again.');
+            error_log('Checkout error: ' . $exception->getMessage());
             redirect('pos/index.php');
         }
     }
 }
 
-// Load product list with optional search term.
+// Load product list with optional search term (exclude archived).
 $productsSql = $imagesEnabled
     ? 'SELECT p.id, p.name, p.size, p.price, p.stock, pi.image_path
        FROM products p
@@ -216,7 +233,7 @@ $productsSql = $imagesEnabled
     : 'SELECT p.id, p.name, p.size, p.price, p.stock, "" AS image_path
        FROM products p';
 $productsParams = [];
-$productsConditions = [];
+$productsConditions = ['p.archived_at IS NULL'];
 if ($searchTerm !== '') {
     $productsConditions[] = 'p.name LIKE :keyword';
     $productsParams['keyword'] = '%' . $searchTerm . '%';
@@ -232,9 +249,7 @@ if ($categoryFilter !== '') {
         $productsConditions[] = '(' . implode(' OR ', $catClauses) . ')';
     }
 }
-if ($productsConditions) {
-    $productsSql .= ' WHERE ' . implode(' AND ', $productsConditions);
-}
+$productsSql .= ' WHERE ' . implode(' AND ', $productsConditions);
 $productsSql .= ' ORDER BY p.name ASC';
 
 $productsStmt = $pdo->prepare($productsSql);
@@ -245,6 +260,7 @@ $products = $productsStmt->fetchAll();
 $cart = $_SESSION['cart'];
 $cartItems = [];
 $grandTotal = 0.0;
+$totalQty = 0;
 
 if ($cart) {
     $ids = array_keys($cart);
@@ -277,6 +293,7 @@ if ($cart) {
         $product = $productMap[$id];
         $lineTotal = (float) $product['price'] * $qty;
         $grandTotal += $lineTotal;
+        $totalQty += $qty;
 
         $cartItems[] = [
             'id' => $id,
@@ -316,7 +333,7 @@ render_header('Clothing POS', 'pos/index.php');
         <!-- Cart toggle button (floating) -->
         <?php if ($cartItems): ?>
             <button type="button" class="cart-fab" id="cart-fab" onclick="openCartDrawer()">
-                🛒 <span class="cart-fab-count"><?= e((string) count($cartItems)) ?></span>
+                🛒 <span class="cart-fab-count"><?= e((string) $totalQty) ?></span>
             </button>
         <?php endif; ?>
 
@@ -350,6 +367,14 @@ render_header('Clothing POS', 'pos/index.php');
                             <strong><?= e(money((float) $product['price'])) ?></strong>
                             <?php if ((int) $product['stock'] <= 0): ?>
                                 <span class="role-badge role-user">Out of stock</span>
+                            <?php else: ?>
+                                <form method="post" action="<?= e(url('pos/index.php')) ?>" onclick="event.stopPropagation();" class="buy-now-form">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="action" value="add">
+                                    <input type="hidden" name="product_id" value="<?= e((string) $product['id']) ?>">
+                                    <input type="hidden" name="quantity" value="1">
+                                    <button type="submit" class="btn btn-buy-now">Buy Now</button>
+                                </form>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -385,6 +410,7 @@ render_header('Clothing POS', 'pos/index.php');
             </div>
 
             <form method="post" action="<?= e(url('pos/index.php')) ?>" id="pm-form">
+                <?= csrf_field() ?>
                 <input type="hidden" name="action" value="add">
                 <input type="hidden" name="product_id" id="pm-product-id" value="">
                 <input type="hidden" name="quantity" id="pm-quantity-hidden" value="1">
@@ -403,6 +429,7 @@ render_header('Clothing POS', 'pos/index.php');
     </div>
 
     <form method="post" action="<?= e(url('pos/index.php')) ?>" id="cart-form">
+        <?= csrf_field() ?>
         <input type="hidden" name="action" value="update">
         <div class="order-items">
             <?php if (!$cartItems): ?>
@@ -424,7 +451,10 @@ render_header('Clothing POS', 'pos/index.php');
 
         <div class="order-panel-actions">
             <button type="submit" class="btn btn-secondary">Update Cart</button>
-            <div class="grand-total">Total: <strong id="grand-total-text"><?= e(money($grandTotal)) ?></strong></div>
+            <div class="grand-total">
+                <span class="cart-total-qty" id="cart-total-qty"><?= e((string) $totalQty) ?> item<?= $totalQty !== 1 ? 's' : '' ?></span>
+                <strong id="grand-total-text"><?= e(money($grandTotal)) ?></strong>
+            </div>
         </div>
     </form>
 
@@ -451,15 +481,39 @@ render_header('Clothing POS', 'pos/index.php');
             </div>
         <?php endforeach; ?>
         <div class="checkout-total">
-            <span>Total</span>
+            <span>Total (<?= e((string) $totalQty) ?> item<?= $totalQty !== 1 ? 's' : '' ?>)</span>
             <strong><?= e(money($grandTotal)) ?></strong>
+        </div>
+    </div>
+
+    <!-- Payment Method Selector -->
+    <div class="payment-method-section">
+        <label class="modal-label">Payment Method</label>
+        <div class="payment-method-options" id="payment-methods">
+            <label class="payment-option active">
+                <input type="radio" name="payment_method_select" value="Cash" checked>
+                <span class="payment-option-icon">💵</span>
+                <span class="payment-option-label">Cash</span>
+            </label>
+            <label class="payment-option">
+                <input type="radio" name="payment_method_select" value="GCash">
+                <span class="payment-option-icon">📱</span>
+                <span class="payment-option-label">GCash</span>
+            </label>
+            <label class="payment-option">
+                <input type="radio" name="payment_method_select" value="Credit/Debit Card">
+                <span class="payment-option-icon">💳</span>
+                <span class="payment-option-label">Card</span>
+            </label>
         </div>
     </div>
 
     <div class="checkout-actions">
         <button type="button" class="btn btn-secondary" onclick="closeCheckoutModal()">Cancel</button>
-        <form method="post" action="<?= e(url('pos/index.php')) ?>" style="display:inline">
+        <form method="post" action="<?= e(url('pos/index.php')) ?>" style="display:inline" id="checkout-form">
+            <?= csrf_field() ?>
             <input type="hidden" name="action" value="checkout">
+            <input type="hidden" name="payment_method" id="checkout-payment-method" value="Cash">
             <button type="submit" class="btn btn-primary">Confirm & Pay</button>
         </form>
     </div>
@@ -541,10 +595,24 @@ render_header('Clothing POS', 'pos/index.php');
         document.getElementById('checkout-modal-backdrop').classList.remove('open');
     };
 
+    // ---- Payment method selection ----
+    var paymentRadios = document.querySelectorAll('input[name="payment_method_select"]');
+    paymentRadios.forEach(function (radio) {
+        radio.addEventListener('change', function () {
+            document.getElementById('checkout-payment-method').value = this.value;
+            // Update active class
+            document.querySelectorAll('.payment-option').forEach(function (opt) {
+                opt.classList.remove('active');
+            });
+            this.closest('.payment-option').classList.add('active');
+        });
+    });
+
     // ---- Cart recalculation ----
     const qtyInputs = document.querySelectorAll('.cart-qty');
     function recalculate() {
         let total = 0;
+        let totalItems = 0;
         qtyInputs.forEach((input) => {
             const qty = Number(input.value) || 0;
             const price = Number(input.dataset.price) || 0;
@@ -552,9 +620,12 @@ render_header('Clothing POS', 'pos/index.php');
             const lineCell = input.closest('.order-item')?.querySelector('.line-total');
             if (lineCell) lineCell.textContent = currency.format(lineTotal);
             total += lineTotal;
+            totalItems += qty;
         });
         const totalEl = document.getElementById('grand-total-text');
         if (totalEl) totalEl.textContent = currency.format(total);
+        const qtyEl = document.getElementById('cart-total-qty');
+        if (qtyEl) qtyEl.textContent = totalItems + ' item' + (totalItems !== 1 ? 's' : '');
     }
     qtyInputs.forEach(input => input.addEventListener('input', recalculate));
 })();

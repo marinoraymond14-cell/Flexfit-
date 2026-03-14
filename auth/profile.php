@@ -17,6 +17,8 @@ if (!$sessionUser) {
 $accountId = (int) $sessionUser['id'];
 
 if (is_post()) {
+    verify_csrf();
+
     $action = sanitize_input($_POST['action'] ?? '');
 
     if ($action === 'profile') {
@@ -93,8 +95,16 @@ if (is_post()) {
             $errors[] = 'All password fields are required.';
         }
 
-        if (strlen($newPassword) < 6) {
-            $errors[] = 'New password must be at least 6 characters.';
+        if (strlen($newPassword) < 8) {
+            $errors[] = 'New password must be at least 8 characters.';
+        }
+
+        if ($newPassword !== '' && !preg_match('/[A-Z]/', $newPassword)) {
+            $errors[] = 'New password must contain at least one uppercase letter.';
+        }
+
+        if ($newPassword !== '' && !preg_match('/[0-9]/', $newPassword)) {
+            $errors[] = 'New password must contain at least one number.';
         }
 
         if ($newPassword !== $confirmPassword) {
@@ -145,6 +155,7 @@ render_header('My Profile', 'auth/profile.php');
         <h3>Profile Information</h3>
         <p class="muted">Role: <?= e(strtoupper((string) $account['role'])) ?> | Joined: <?= e((string) $account['created_at']) ?></p>
         <form method="post" action="<?= e(url('auth/profile.php')) ?>" novalidate>
+            <?= csrf_field() ?>
             <input type="hidden" name="action" value="profile">
 
             <label for="username">Username</label>
@@ -162,16 +173,17 @@ render_header('My Profile', 'auth/profile.php');
     <section class="card">
         <h3>Change Password</h3>
         <form method="post" action="<?= e(url('auth/profile.php')) ?>" novalidate>
+            <?= csrf_field() ?>
             <input type="hidden" name="action" value="password">
 
             <label for="current_password">Current Password</label>
             <input type="password" id="current_password" name="current_password" required>
 
             <label for="new_password">New Password</label>
-            <input type="password" id="new_password" name="new_password" minlength="6" required>
+            <input type="password" id="new_password" name="new_password" minlength="8" required>
 
             <label for="confirm_password">Confirm New Password</label>
-            <input type="password" id="confirm_password" name="confirm_password" minlength="6" required>
+            <input type="password" id="confirm_password" name="confirm_password" minlength="8" required>
 
             <div class="form-actions">
                 <button type="submit" class="btn btn-primary">Change Password</button>

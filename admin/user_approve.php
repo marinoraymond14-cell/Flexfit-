@@ -10,6 +10,7 @@ require_admin();
 if (!is_post()) {
     redirect('admin/users.php');
 }
+verify_csrf();
 
 if (!has_account_approval_status($pdo)) {
     set_flash('error', 'Account approval feature is not available on this database.');

@@ -45,7 +45,7 @@ $exportTransactionsUrl = url('admin/reports_export.php?' . http_build_query([
 ]));
 
 // Collect headline dashboard metrics.
-$totalProductsStmt = $pdo->prepare('SELECT COUNT(*) FROM products');
+$totalProductsStmt = $pdo->prepare('SELECT COUNT(*) FROM products WHERE archived_at IS NULL');
 $totalProductsStmt->execute();
 $totalProducts = (int) $totalProductsStmt->fetchColumn();
 
@@ -80,13 +80,13 @@ $totalRevenueStmt->execute();
 $totalRevenue = (float) ($totalRevenueStmt->fetchColumn() ?: 0);
 
 // Load products at/below threshold for low-stock alerts.
-$lowStockStmt = $pdo->prepare('SELECT id, name, stock FROM products WHERE stock <= :threshold ORDER BY stock ASC, name ASC');
+$lowStockStmt = $pdo->prepare('SELECT id, name, stock FROM products WHERE stock <= :threshold AND archived_at IS NULL ORDER BY stock ASC, name ASC');
 $lowStockStmt->execute(['threshold' => LOW_STOCK_THRESHOLD]);
 $lowStockProducts = $lowStockStmt->fetchAll();
 $lowStockCount = count($lowStockProducts);
 
 // Get total product count.
-$productsStmt = $pdo->prepare('SELECT COUNT(*) FROM products');
+$productsStmt = $pdo->prepare('SELECT COUNT(*) FROM products WHERE archived_at IS NULL');
 $productsStmt->execute();
 $productsCount = (int) $productsStmt->fetchColumn();
 

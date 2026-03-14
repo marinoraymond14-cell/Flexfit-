@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// Purpose: Display and print a thermal-friendly receipt for a given sale.
+// Purpose: Display and print a 58mm thermal-friendly receipt for a given sale.
 
 require_once __DIR__ . '/../includes/init.php';
 
@@ -17,9 +17,9 @@ if ($saleId <= 0) {
     redirect('pos/index.php');
 }
 
-// Fetch sale header
+// Fetch sale header (including payment_method).
 $saleStmt = $pdo->prepare('
-    SELECT s.id, s.total_amount, s.created_at, a.username AS cashier_name
+    SELECT s.id, s.total_amount, s.payment_method, s.created_at, a.username AS cashier_name
     FROM sales s
     LEFT JOIN accounts a ON a.id = s.cashier_id
     WHERE s.id = :id
@@ -42,6 +42,14 @@ $itemsStmt = $pdo->prepare('
 ');
 $itemsStmt->execute(['sale_id' => $saleId]);
 $items = $itemsStmt->fetchAll();
+
+// Compute total quantity
+$totalQuantity = 0;
+foreach ($items as $item) {
+    $totalQuantity += (int) $item['quantity'];
+}
+
+$paymentMethod = (string) ($sale['payment_method'] ?? 'Cash');
 
 $cssVersion = file_exists(__DIR__ . '/../assets/css/styles.css') ? (string) filemtime(__DIR__ . '/../assets/css/styles.css') : '1';
 ?>
@@ -86,6 +94,10 @@ $cssVersion = file_exists(__DIR__ . '/../assets/css/styles.css') ? (string) file
                 <span>Cashier:</span>
                 <strong><?= e((string) $sale['cashier_name']) ?></strong>
             </div>
+            <div>
+                <span>Payment:</span>
+                <strong><?= e($paymentMethod) ?></strong>
+            </div>
         </div>
 
         <div class="receipt-items">
@@ -110,6 +122,11 @@ $cssVersion = file_exists(__DIR__ . '/../assets/css/styles.css') ? (string) file
                     <?php endforeach; ?>
                 </tbody>
             </table>
+        </div>
+
+        <div class="receipt-subtotal">
+            <span>Items: <?= e((string) $totalQuantity) ?></span>
+            <span>Payment: <?= e($paymentMethod) ?></span>
         </div>
 
         <div class="receipt-total">

@@ -854,6 +854,27 @@ select {
     border-radius: 8px;
 }
 
+input:disabled,
+select:disabled,
+input.locked-input {
+    background-color: #f3f3f5;
+    color: #111111;
+    opacity: 1;
+    cursor: default;
+    -webkit-text-fill-color: #111111;
+}
+
+input.locked-input:focus {
+    outline: none;
+    border-color: var(--gray-300);
+}
+
+select:disabled {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+}
+
 .inline-form {
     display: flex;
     align-items: center;
@@ -998,6 +1019,30 @@ select {
     justify-content: space-between;
     align-items: center;
     gap: 8px;
+}
+
+.buy-now-form {
+    margin: 0;
+}
+
+.btn-buy-now {
+    background: linear-gradient(135deg, #111111 0%, #333333 100%);
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.03em;
+    transition: all 0.25s ease;
+    white-space: nowrap;
+}
+
+.btn-buy-now:hover {
+    background: linear-gradient(135deg, #222222 0%, #555555 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
 
 .clothing-add-form {
@@ -1368,6 +1413,12 @@ body.user-pos-page {
 
 .user-pos-page .clothing-card-bottom strong {
     font-size: 1.6rem;
+}
+
+.user-pos-page .btn-buy-now {
+    padding: 8px 20px;
+    font-size: 0.9rem;
+    border-radius: 10px;
 }
 
 .user-pos-page .clothing-add-form {
@@ -4259,7 +4310,7 @@ body.receipt-page {
 
 .receipt-wrapper {
     width: 100%;
-    max-width: 380px;
+    max-width: 300px;
 }
 
 .receipt-actions {
@@ -5070,7 +5121,7 @@ html.dark .clothing-card {
 }
 
 html.dark .clothing-card img {
-    background: #151515;
+    background: #ffffff;
 }
 
 html.dark .clothing-card-top h4 {
@@ -5439,6 +5490,101 @@ html.dark .page-indicator {
     color: #ccc;
 }
 
+/* ============================================================
+   Payment Method Selector
+   ============================================================ */
+.payment-method-section {
+    margin: 20px 0 16px;
+}
+
+.payment-method-options {
+    display: flex;
+    gap: 10px;
+}
+
+.payment-option {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 14px 8px;
+    border: 2px solid #e5e5e5;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: #fafafa;
+    text-align: center;
+}
+
+.payment-option:hover {
+    border-color: #999;
+    background: #f0f0f0;
+}
+
+.payment-option.active {
+    border-color: #111;
+    background: #111;
+    color: #fff;
+}
+
+.payment-option input[type="radio"] {
+    display: none;
+}
+
+.payment-option-icon {
+    font-size: 1.5rem;
+}
+
+.payment-option-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+/* ============================================================
+   Delete Password Modal
+   ============================================================ */
+.delete-password-modal {
+    width: min(420px, 92vw);
+}
+
+.delete-password-modal h2 {
+    margin: 0 0 4px;
+    font-size: 1.3rem;
+    font-weight: 800;
+}
+
+.delete-password-modal input[type="password"] {
+    width: 100%;
+    margin-top: 8px;
+}
+
+/* ============================================================
+   Receipt Subtotal Row
+   ============================================================ */
+.receipt-subtotal {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    color: #555;
+    padding: 8px 0;
+    margin-bottom: 8px;
+    border-top: 1px dotted #e5e5e5;
+}
+
+/* ============================================================
+   Cart Quantity Summary
+   ============================================================ */
+.cart-total-qty {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #888;
+    margin-bottom: 2px;
+}
+
 /* ---- Receipt dark ---- */
 html.dark body.receipt-page {
     background: #0f0f0f;
@@ -5490,7 +5636,36 @@ html.dark .receipt-footer {
     color: #888;
 }
 
-/* --- Print Styles --- */
+html.dark .receipt-subtotal {
+    color: #888;
+    border-top-color: #333;
+}
+
+/* ---- Payment method dark ---- */
+html.dark .payment-option {
+    background: #1a1a1a;
+    border-color: #333;
+    color: #ccc;
+}
+
+html.dark .payment-option:hover {
+    border-color: #666;
+    background: #222;
+}
+
+html.dark .payment-option.active {
+    border-color: #e4e4e7;
+    background: #e4e4e7;
+    color: #111;
+}
+
+/* ---- Delete modal dark ---- */
+html.dark .delete-password-modal {
+    background: #1a1a1a;
+    border-color: #2a2a2a;
+}
+
+/* --- Print Styles (58mm thermal receipt) --- */
 @media print {
     body {
         background: none;
@@ -5509,8 +5684,41 @@ html.dark .receipt-footer {
 
     .receipt-paper {
         box-shadow: none;
-        padding: 0;
-        width: 80mm;
-        /* Standard thermal printer width */
+        padding: 4mm 2mm;
+        width: 58mm;
+        /* 58mm thermal printer width */
+        font-size: 10px;
+    }
+
+    .receipt-header h2 {
+        font-size: 12px;
+    }
+
+    .receipt-header p {
+        font-size: 8px;
+    }
+
+    .receipt-meta {
+        font-size: 8px;
+    }
+
+    .receipt-items table {
+        font-size: 8px;
+    }
+
+    .receipt-items th {
+        font-size: 7px;
+    }
+
+    .receipt-total {
+        font-size: 11px;
+    }
+
+    .receipt-subtotal {
+        font-size: 8px;
+    }
+
+    .receipt-footer {
+        font-size: 7px;
     }
 }

@@ -13,6 +13,8 @@ if (is_logged_in()) {
 
 // Process registration when form is submitted.
 if (is_post()) {
+    verify_csrf();
+
     $username = sanitize_input($_POST['username'] ?? '');
     $email = strtolower(sanitize_input($_POST['email'] ?? ''));
     $password = (string) ($_POST['password'] ?? '');
@@ -35,8 +37,16 @@ if (is_post()) {
         $errors[] = 'A valid email address is required.';
     }
 
-    if (strlen($password) < 6) {
-        $errors[] = 'Password must be at least 6 characters.';
+    if (strlen($password) < 8) {
+        $errors[] = 'Password must be at least 8 characters.';
+    }
+
+    if (!preg_match('/[A-Z]/', $password)) {
+        $errors[] = 'Password must contain at least one uppercase letter.';
+    }
+
+    if (!preg_match('/[0-9]/', $password)) {
+        $errors[] = 'Password must contain at least one number.';
     }
 
     if ($password !== $confirmPassword) {
@@ -106,6 +116,7 @@ render_header('Register');
 ?>
 <div class="auth-wrap">
     <form class="card auth-card" method="post" action="<?= e(url('auth/register.php')) ?>" novalidate>
+        <?= csrf_field() ?>
         <div style="text-align: center; margin-bottom: 16px;">
             <img src="<?= e(url('assets/uploads/products/flexfitlogo.png')) ?>" alt="FlexFit Logo" class="auth-logo">
         </div>
@@ -119,10 +130,10 @@ render_header('Register');
         <input type="email" id="email" name="email" value="<?= old('email') ?>" maxlength="120" required>
 
         <label for="password">Password</label>
-        <input type="password" id="password" name="password" minlength="6" required>
+        <input type="password" id="password" name="password" minlength="8" required>
 
         <label for="confirm_password">Confirm Password</label>
-        <input type="password" id="confirm_password" name="confirm_password" minlength="6" required>
+        <input type="password" id="confirm_password" name="confirm_password" minlength="8" required>
 
         <button type="submit" class="btn btn-primary">Register</button>
 

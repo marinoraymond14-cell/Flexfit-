@@ -99,6 +99,7 @@ render_header('Users Management', 'admin/users.php');
                         <?php endif; ?>
                         <?php if ($approvalEnabled && $approvalStatus !== 'approved'): ?>
                             <form method="post" action="<?= e(url('admin/user_approve.php')) ?>" style="display: inline-block; margin-left: 4px;">
+                                <?= csrf_field() ?>
                                 <input type="hidden" name="id" value="<?= e((string) $account['id']) ?>">
                                 <button type="submit" class="btn btn-primary">Approve</button>
                             </form>

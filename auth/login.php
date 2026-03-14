@@ -13,6 +13,8 @@ if (is_logged_in()) {
 
 // Process submitted login form.
 if (is_post()) {
+    verify_csrf();
+
     $username = sanitize_input($_POST['username'] ?? '');
     $password = (string) ($_POST['password'] ?? '');
 
@@ -23,6 +25,24 @@ if (is_post()) {
     if ($username === '' || $password === '') {
         set_flash('error', 'Username and password are required.');
         redirect('auth/login.php');
+    }
+
+    // Rate-limit: block after 5 failed attempts within 15 minutes.
+    $clientIp = (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+    try {
+        $attemptStmt = $pdo->prepare(
+            'SELECT COUNT(*) FROM login_attempts
+             WHERE (username = :username OR ip_address = :ip)
+               AND attempted_at > DATE_SUB(NOW(), INTERVAL 15 MINUTE)'
+        );
+        $attemptStmt->execute(['username' => $username, 'ip' => $clientIp]);
+        $recentAttempts = (int) $attemptStmt->fetchColumn();
+        if ($recentAttempts >= 5) {
+            set_flash('error', 'Too many login attempts. Please wait 15 minutes before trying again.');
+            redirect('auth/login.php');
+        }
+    } catch (Throwable) {
+        // Don't block login if rate-limit check fails (table may not exist yet).
     }
 
     $approvalEnabled = has_account_approval_status($pdo);
@@ -37,6 +57,11 @@ if (is_post()) {
 
     // Verify hashed password and reject invalid credentials.
     if (!$user || !password_verify($password, (string) $user['password'])) {
+        // Record failed login attempt for rate limiting.
+        try {
+            $logStmt = $pdo->prepare('INSERT INTO login_attempts (username, ip_address) VALUES (:username, :ip)');
+            $logStmt->execute(['username' => $username, 'ip' => $clientIp]);
+        } catch (Throwable) {}
         set_flash('error', 'Invalid username or password.');
         redirect('auth/login.php');
     }
@@ -49,6 +74,25 @@ if (is_post()) {
     // Save user session and route to the correct module.
     login_user($user);
     clear_old();
+
+    // Restore saved cart from database if it exists.
+    try {
+        $cartStmt = $pdo->prepare('SELECT cart_data FROM saved_carts WHERE user_id = :uid LIMIT 1');
+        $cartStmt->execute(['uid' => (int) $user['id']]);
+        $savedCart = $cartStmt->fetchColumn();
+        if ($savedCart) {
+            $cartData = json_decode($savedCart, true);
+            if (is_array($cartData) && $cartData) {
+                $_SESSION['cart'] = $cartData;
+            }
+            // Remove saved cart after restoring.
+            $delStmt = $pdo->prepare('DELETE FROM saved_carts WHERE user_id = :uid');
+            $delStmt->execute(['uid' => (int) $user['id']]);
+        }
+    } catch (Throwable) {
+        // Don't block login if cart restore fails.
+    }
+
     set_flash('success', 'Login successful.');
     redirect_by_role();
 }
@@ -57,6 +101,7 @@ render_header('Login');
 ?>
 <div class="auth-wrap">
     <form class="card auth-card" method="post" action="<?= e(url('auth/login.php')) ?>" novalidate>
+        <?= csrf_field() ?>
         <div style="text-align: center; margin-bottom: 16px;">
             <img src="<?= e(url('assets/uploads/products/flexfitlogo.png')) ?>" alt="FlexFit Logo" class="auth-logo">
         </div>

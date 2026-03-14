@@ -8,6 +8,7 @@ function sidebar_icon(string $href): string
     return match ($href) {
         'admin/dashboard.php' => '<svg viewBox="0 0 24 24" focusable="false"><rect x="3" y="3" width="8" height="8" rx="2"></rect><rect x="13" y="3" width="8" height="5" rx="2"></rect><rect x="13" y="10" width="8" height="11" rx="2"></rect><rect x="3" y="13" width="8" height="8" rx="2"></rect></svg>',
         'admin/products.php' => '<svg viewBox="0 0 24 24" focusable="false"><path d="M3 7.5 12 3l9 4.5-9 4.5L3 7.5Z"></path><path d="M3 7.5V16.5L12 21l9-4.5V7.5"></path><path d="M12 12v9"></path></svg>',
+        'admin/product_archive.php' => '<svg viewBox="0 0 24 24" focusable="false"><rect x="2" y="3" width="20" height="5" rx="1"></rect><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"></path><path d="M10 12h4"></path></svg>',
         'admin/users.php' => '<svg viewBox="0 0 24 24" focusable="false"><circle cx="9" cy="8" r="3"></circle><circle cx="17" cy="9" r="2.5"></circle><path d="M3.5 19c1.2-2.8 3.1-4.2 5.5-4.2s4.3 1.4 5.5 4.2"></path><path d="M14 19c.8-1.9 2.1-2.9 3.8-2.9 1.7 0 2.9 1 3.7 2.9"></path></svg>',
         'admin/reports.php' => '<svg viewBox="0 0 24 24" focusable="false"><path d="M4 19h16"></path><path d="M7 15V9"></path><path d="M12 15V5"></path><path d="M17 15v-3"></path></svg>',
         'pos/index.php' => '<svg viewBox="0 0 24 24" focusable="false"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5.5 9.5V21h13V9.5"></path><path d="M10 21v-6h4v6"></path></svg>',
@@ -68,7 +69,7 @@ function render_header(string $title, string $active = ''): void
     $adminAlertsCount = 0;
     if (!$isGuest && $role === 'admin' && isset($pdo) && $pdo instanceof PDO) {
         try {
-            $alertStmt = $pdo->prepare('SELECT COUNT(*) FROM products WHERE stock <= :threshold');
+            $alertStmt = $pdo->prepare('SELECT COUNT(*) FROM products WHERE stock <= :threshold AND archived_at IS NULL');
             $alertStmt->execute(['threshold' => LOW_STOCK_THRESHOLD]);
             $adminAlertsCount = (int) $alertStmt->fetchColumn();
         } catch (Throwable) {
@@ -112,6 +113,7 @@ function render_header(string $title, string $active = ''): void
                 <?php if ($role === 'admin'): ?>
                     <?= sidebar_link('admin/dashboard.php', 'Dashboard', $active) ?>
                     <?= sidebar_link('admin/products.php', 'Clothing', $active) ?>
+                    <?= sidebar_link('admin/product_archive.php', 'Archive', $active) ?>
                     <?= sidebar_link('admin/users.php', 'Users', $active) ?>
                     <?= sidebar_link('admin/reports.php', 'Reports', $active) ?>
                 <?php else: ?>
@@ -193,7 +195,10 @@ function render_header(string $title, string $active = ''): void
                                 <span><?= e(strtoupper((string) $user['role'])) ?></span>
                             </div>
                             <a href="<?= e(url('auth/profile.php')) ?>">My Profile</a>
-                            <a class="profile-logout" href="<?= e(url('auth/logout.php')) ?>">Logout</a>
+                            <form method="post" action="<?= e(url('auth/logout.php')) ?>" style="display:inline">
+                                <?= csrf_field() ?>
+                                <button type="submit" class="profile-logout" style="background:none;border:none;cursor:pointer;font:inherit;color:inherit;padding:8px 16px;width:100%;text-align:left;">Logout</button>
+                            </form>
                         </div>
                     </div>
                 </div>

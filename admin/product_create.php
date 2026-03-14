@@ -13,6 +13,8 @@ $serverUploadLimit = (string) (ini_get('upload_max_filesize') ?: '2M');
 
 // Handle submitted form data.
 if (is_post()) {
+    verify_csrf();
+
     $name = sanitize_input($_POST['name'] ?? '');
     $size = sanitize_input($_POST['size'] ?? 'M');
     $price = (float) ($_POST['price'] ?? 0);
@@ -80,7 +82,8 @@ if (is_post()) {
             delete_product_image_file($uploadedImagePath);
         }
 
-        set_flash('error', $exception->getMessage());
+        set_flash('error', 'Unable to save clothing item. Please try again.');
+        error_log('Product create error: ' . $exception->getMessage());
         redirect('admin/product_create.php');
     }
 
@@ -95,6 +98,7 @@ render_header('Add Clothing Item', 'admin/products.php');
 <section class="card form-card">
     <h3>Add New Clothing Item</h3>
     <form method="post" action="<?= e(url('admin/product_create.php')) ?>" enctype="multipart/form-data">
+        <?= csrf_field() ?>
         <label for="name">Clothing Item Name</label>
         <input type="text" id="name" name="name" value="<?= old('name') ?>" maxlength="120" required>
 
