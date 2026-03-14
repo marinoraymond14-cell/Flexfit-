@@ -6,7 +6,7 @@ This document reflects the current code in this repository and explains module b
 
 ## 1) Status Snapshot
 
-Estimated progress: 
+ 
 
 - Implemented:
   - Authentication (login/register/logout/profile)
