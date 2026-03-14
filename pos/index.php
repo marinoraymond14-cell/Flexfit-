@@ -337,7 +337,7 @@ function get_cart_display_data(PDO $pdo, array $cartData, bool $imagesEnabled): 
         $parts = explode('_', (string)$k);
         $ids[] = (int) $parts[0];
     }
-    $ids = array_unique($ids);
+    $ids = array_values(array_unique($ids));
     
     $placeholders = implode(',', array_fill(0, count($ids), '?'));
     $sql = $imagesEnabled
