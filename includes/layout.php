@@ -107,6 +107,7 @@ function render_header(string $title, string $active = ''): void
         .toggle-password:hover img { opacity: 1; }
         html.dark .toggle-password img { filter: invert(1) brightness(0.8); mix-blend-mode: screen; }
         html.dark .toggle-password:hover img { filter: invert(1) brightness(1); }
+        input[type="password"]::-ms-reveal, input[type="password"]::-ms-clear { display: none; }
     </style>
 </head>
 <body class="<?= e(implode(' ', $bodyClasses)) ?>">
