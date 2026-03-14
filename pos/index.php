@@ -54,6 +54,9 @@ if (is_post()) {
         }
 
         $_SESSION['cart'][$productId] = $newQty;
+        if (!empty($_POST['buy_now'])) {
+            redirect('pos/index.php?checkout=1');
+        }
         set_flash('success', 'Item added to cart.');
         redirect('pos/index.php?added=1');
     }
@@ -373,6 +376,7 @@ render_header('Clothing POS', 'pos/index.php');
                                     <input type="hidden" name="action" value="add">
                                     <input type="hidden" name="product_id" value="<?= e((string) $product['id']) ?>">
                                     <input type="hidden" name="quantity" value="1">
+                                    <input type="hidden" name="buy_now" value="1">
                                     <button type="submit" class="btn btn-buy-now">Buy Now</button>
                                 </form>
                             <?php endif; ?>
@@ -579,6 +583,11 @@ render_header('Clothing POS', 'pos/index.php');
     // Auto-open cart drawer ONLY if we just added an item
     <?php if (isset($_GET['added'])): ?>
     openCartDrawer();
+    <?php endif; ?>
+
+    // Auto-open checkout modal if Buy Now was clicked
+    <?php if (isset($_GET['checkout'])): ?>
+    openCheckoutModal();
     <?php endif; ?>
 
     // ---- Checkout confirmation modal ----
