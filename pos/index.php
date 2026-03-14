@@ -53,12 +53,16 @@ if (is_post()) {
             redirect('pos/index.php');
         }
 
-        $_SESSION['cart'][$productId] = $newQty;
         if (!empty($_POST['buy_now'])) {
-            redirect('pos/index.php?checkout=1');
+            // Bypass cart and go straight to checkout with a pseudo-cart of just this item
+            $_SESSION['direct_checkout'] = [$productId => $newQty];
+            $_POST['payment_method'] = 'Cash'; // Default to cash for direct buy
+            $action = 'checkout_direct';
+        } else {
+            $_SESSION['cart'][$productId] = $newQty;
+            set_flash('success', 'Item added to cart.');
+            redirect('pos/index.php?added=1');
         }
-        set_flash('success', 'Item added to cart.');
-        redirect('pos/index.php?added=1');
     }
 
     if ($action === 'update') {
@@ -110,9 +114,9 @@ if (is_post()) {
         redirect('pos/index.php');
     }
 
-    if ($action === 'checkout') {
+    if ($action === 'checkout' || $action === 'checkout_direct') {
         // Finalize checkout using a DB transaction.
-        $cart = $_SESSION['cart'];
+        $cart = ($action === 'checkout_direct' && isset($_SESSION['direct_checkout'])) ? $_SESSION['direct_checkout'] : $_SESSION['cart'];
         if (!$cart) {
             set_flash('error', 'Cart is empty.');
             redirect('pos/index.php');
@@ -204,7 +208,12 @@ if (is_post()) {
 
             // Commit transaction and clear cart on success.
             $pdo->commit();
-            $_SESSION['cart'] = [];
+            
+            if ($action === 'checkout_direct') {
+                unset($_SESSION['direct_checkout']);
+            } else {
+                $_SESSION['cart'] = [];
+            }
 
             // Also clear saved cart from DB.
             try {
